@@ -1,0 +1,81 @@
+{
+  "projectType": "frontend",
+  "projectName": "Meals App",
+  "projectDescription": "A Flutter mobile application for browsing recipes, managing favorites, and creating shopping lists with dietary filters.",
+  "theme": "almond",
+  "primaryColor": "#ff8300",
+  "lightColor": "#ffb347",
+  "darkColor": "#833900",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Features",
+        "pages": [
+          "features/categories",
+          "features/meals",
+          "features/favorites",
+          "features/filters",
+          "features/shopping-list"
+        ]
+      },
+      {
+        "group": "Architecture",
+        "pages": [
+          "architecture/overview",
+          "architecture/state-management",
+          "architecture/data-models",
+          "architecture/providers"
+        ]
+      },
+      {
+        "group": "Components",
+        "pages": [
+          "components/screens",
+          "components/widgets",
+          "components/navigation"
+        ]
+      },
+      {
+        "group": "Development",
+        "pages": [
+          "development/project-structure",
+          "development/customization",
+          "development/adding-meals",
+          "development/theming"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Browse meals by category with color-coded grid",
+    "View detailed meal recipes with ingredients and step-by-step instructions",
+    "Mark and manage favorite meals",
+    "Filter meals by dietary requirements (gluten-free, lactose-free, vegan, vegetarian)",
+    "Create and manage shopping lists with grocery items",
+    "State management with Riverpod providers",
+    "Material Design 3 UI with custom theming",
+    "Bottom navigation with Categories and Favorites tabs"
+  ],
+  "publicApiSurface": [
+    "Category model - Represents meal categories with id, title, and color",
+    "Meal model - Core data model with ingredients, steps, dietary info, complexity, and affordability",
+    "FavoriteMealsNotifier - StateNotifier for managing favorite meals",
+    "FiltersNotifier - StateNotifier for managing dietary filters",
+    "MealsProvider - Provider for accessing meal data",
+    "FilteredMealsProvider - Computed provider for filtered meal lists",
+    "CategoriesScreen - Main category grid view",
+    "MealsScreen - List of meals in a category or favorites",
+    "MealDetailsScreen - Detailed recipe view with ingredients and steps",
+    "FiltersScreen - Dietary filter configuration screen",
+    "ShoppingListScreen - Grocery list management",
+    "TabsScreen - Main app navigation with bottom tabs"
+  ]
+}
