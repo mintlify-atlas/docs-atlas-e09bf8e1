@@ -1,0 +1,392 @@
+---
+title: Installation
+description: Set up Flutter SDK, clone the Meals App repository, and configure your development environment for iOS and Android
+---
+
+## Prerequisites
+
+Before installing Flutter Meals App, ensure you have the following:
+
+<CardGroup cols={2}>
+  <Card title="System requirements" icon="computer">
+    - macOS, Windows, or Linux
+    - 2.5 GB disk space
+    - Git for version control
+  </Card>
+  <Card title="Development tools" icon="screwdriver-wrench">
+    - Code editor (VS Code or Android Studio)
+    - Command line tools
+    - iOS/Android platform tools
+  </Card>
+</CardGroup>
+
+## Install Flutter SDK
+
+<Steps>
+  <Step title="Download Flutter">
+    Visit the official Flutter website and download the SDK for your operating system:
+    
+    <CodeGroup>
+    ```bash macOS (Apple Silicon)
+    curl -O https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.24.0-stable.zip
+    unzip flutter_macos_arm64_3.24.0-stable.zip
+    ```
+    
+    ```bash macOS (Intel)
+    curl -O https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_3.24.0-stable.zip
+    unzip flutter_macos_3.24.0-stable.zip
+    ```
+    
+    ```bash Linux
+    wget https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.0-stable.tar.xz
+    tar xf flutter_linux_3.24.0-stable.tar.xz
+    ```
+    
+    ```powershell Windows
+    # Download from https://docs.flutter.dev/get-started/install/windows
+    # Extract to C:\src\flutter
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Add Flutter to PATH">
+    Add Flutter to your system PATH environment variable:
+    
+    <CodeGroup>
+    ```bash macOS/Linux (bash)
+    export PATH="$PATH:`pwd`/flutter/bin"
+    echo 'export PATH="$PATH:$HOME/flutter/bin"' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+    
+    ```zsh macOS/Linux (zsh)
+    export PATH="$PATH:`pwd`/flutter/bin"
+    echo 'export PATH="$PATH:$HOME/flutter/bin"' >> ~/.zshrc
+    source ~/.zshrc
+    ```
+    
+    ```powershell Windows
+    # Add to System Environment Variables:
+    # C:\src\flutter\bin
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Verify installation">
+    Run Flutter doctor to check your environment:
+    
+    ```bash
+    flutter doctor
+    ```
+    
+    <Note>
+    You should see output indicating Flutter is properly installed. Don't worry about missing platform tools yet - we'll install those next.
+    </Note>
+  </Step>
+  
+  <Step title="Accept Android licenses">
+    If you plan to build for Android, accept the SDK licenses:
+    
+    ```bash
+    flutter doctor --android-licenses
+    ```
+    
+    Press `y` to accept all licenses when prompted.
+  </Step>
+</Steps>
+
+## Platform-specific setup
+
+<Tabs>
+  <Tab title="iOS (macOS only)">
+    ### Install Xcode
+    
+    <Steps>
+      <Step title="Download Xcode">
+        Install Xcode from the Mac App Store (requires macOS):
+        
+        ```bash
+        # Open App Store and search for Xcode
+        # Or use command line:
+        xcode-select --install
+        ```
+      </Step>
+      
+      <Step title="Configure Xcode">
+        Set up Xcode command-line tools:
+        
+        ```bash
+        sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+        sudo xcodebuild -runFirstLaunch
+        ```
+      </Step>
+      
+      <Step title="Install CocoaPods">
+        Install CocoaPods for iOS dependency management:
+        
+        ```bash
+        sudo gem install cocoapods
+        pod setup
+        ```
+      </Step>
+      
+      <Step title="Verify iOS setup">
+        ```bash
+        flutter doctor
+        ```
+        
+        Look for green checkmarks next to "Xcode" and "iOS toolchain".
+      </Step>
+    </Steps>
+  </Tab>
+  
+  <Tab title="Android">
+    ### Install Android Studio
+    
+    <Steps>
+      <Step title="Download Android Studio">
+        Download from [developer.android.com](https://developer.android.com/studio)
+        
+        Install the package for your operating system.
+      </Step>
+      
+      <Step title="Install Android SDK">
+        During Android Studio setup:
+        - Install Android SDK
+        - Install Android SDK Command-line Tools
+        - Install Android SDK Build-Tools
+        - Install Android Emulator
+      </Step>
+      
+      <Step title="Configure environment variables">
+        <CodeGroup>
+        ```bash macOS/Linux
+        export ANDROID_HOME=$HOME/Android/Sdk
+        export PATH=$PATH:$ANDROID_HOME/platform-tools
+        export PATH=$PATH:$ANDROID_HOME/tools
+        ```
+        
+        ```powershell Windows
+        # Add to System Environment Variables:
+        ANDROID_HOME=C:\Users\<username>\AppData\Local\Android\Sdk
+        # Add to PATH:
+        %ANDROID_HOME%\platform-tools
+        %ANDROID_HOME%\tools
+        ```
+        </CodeGroup>
+      </Step>
+      
+      <Step title="Create virtual device">
+        Open Android Studio AVD Manager and create a virtual device:
+        
+        ```bash
+        # Or via command line:
+        flutter emulators --create
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Clone the repository
+
+Get the Flutter Meals App source code from your repository:
+
+<Steps>
+  <Step title="Clone via Git">
+    ```bash
+    git clone <your-repository-url>
+    cd meals_app
+    ```
+    
+    <Info>
+    Replace `<your-repository-url>` with the actual Git repository URL for your project.
+    </Info>
+  </Step>
+  
+  <Step title="Verify project structure">
+    Ensure you see the following directory structure:
+    
+    ```
+    meals_app/
+    ├── android/          # Android-specific files
+    ├── ios/              # iOS-specific files
+    ├── lib/              # Dart source code
+    │   ├── data/         # Dummy data
+    │   ├── models/       # Data models
+    │   ├── providers/    # Riverpod providers
+    │   ├── screens/      # Screen widgets
+    │   ├── widgets/      # Reusable widgets
+    │   └── main.dart     # App entry point
+    ├── assets/           # Images and assets
+    ├── pubspec.yaml      # Dependencies
+    └── README.md
+    ```
+  </Step>
+</Steps>
+
+## Install dependencies
+
+Install the required Flutter packages defined in `pubspec.yaml`:
+
+```bash
+flutter pub get
+```
+
+This command installs:
+
+<AccordionGroup>
+  <Accordion title="flutter_riverpod (^2.5.1)" icon="arrows-spin">
+    Reactive state management library for managing favorites, filters, and meals state
+  </Accordion>
+  
+  <Accordion title="google_fonts (^6.2.1)" icon="font">
+    Access to Google Fonts - the app uses Lato font family for all text
+  </Accordion>
+  
+  <Accordion title="transparent_image (^2.0.1)" icon="image">
+    Provides a transparent image placeholder for network images during loading
+  </Accordion>
+  
+  <Accordion title="cupertino_icons (^1.0.8)" icon="apple">
+    iOS-style icons for cross-platform consistency
+  </Accordion>
+</AccordionGroup>
+
+## Verify installation
+
+Confirm everything is set up correctly:
+
+<Steps>
+  <Step title="Check Flutter doctor">
+    ```bash
+    flutter doctor -v
+    ```
+    
+    Look for green checkmarks on:
+    - Flutter SDK
+    - Connected device or emulator
+    - Platform tools (Xcode/Android Studio)
+  </Step>
+  
+  <Step title="List available devices">
+    ```bash
+    flutter devices
+    ```
+    
+    You should see at least one device (physical device, emulator, or simulator).
+  </Step>
+  
+  <Step title="Analyze project">
+    ```bash
+    flutter analyze
+    ```
+    
+    <Check>
+    This command checks for code issues. The app follows strict linting rules defined in `analysis_options.yaml`.
+    </Check>
+  </Step>
+  
+  <Step title="Check dependencies">
+    Verify all packages are correctly installed:
+    
+    ```bash
+    flutter pub outdated
+    ```
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Flutter doctor shows errors" icon="triangle-exclamation">
+    **Solution:** Run `flutter doctor` with verbose flag to see detailed error messages:
+    
+    ```bash
+    flutter doctor -v
+    ```
+    
+    Follow the specific instructions provided for each error.
+  </Accordion>
+  
+  <Accordion title="Android licenses not accepted" icon="file-signature">
+    **Solution:** Accept all Android SDK licenses:
+    
+    ```bash
+    flutter doctor --android-licenses
+    ```
+    
+    Type `y` and press Enter for each license agreement.
+  </Accordion>
+  
+  <Accordion title="CocoaPods installation fails (macOS)" icon="apple">
+    **Solution:** Update Ruby and try again:
+    
+    ```bash
+    sudo gem update --system
+    sudo gem install cocoapods
+    ```
+  </Accordion>
+  
+  <Accordion title="No devices available" icon="mobile-screen">
+    **Solution:** 
+    
+    For iOS Simulator:
+    ```bash
+    open -a Simulator
+    ```
+    
+    For Android Emulator:
+    ```bash
+    flutter emulators --launch <emulator_id>
+    ```
+    
+    Or connect a physical device via USB with developer mode enabled.
+  </Accordion>
+  
+  <Accordion title="Pub get fails" icon="download">
+    **Solution:** Clear pub cache and retry:
+    
+    ```bash
+    flutter pub cache repair
+    flutter pub get
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card
+    title="Quickstart guide"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Run the app and explore key features
+  </Card>
+  <Card
+    title="Project structure"
+    icon="folder-tree"
+    href="/development/project-structure"
+  >
+    Understand the codebase organization
+  </Card>
+  <Card
+    title="State management"
+    icon="layer-group"
+    href="/architecture/state-management"
+  >
+    Learn about Riverpod providers
+  </Card>
+  <Card
+    title="Configuration"
+    icon="gear"
+    href="/development/customization"
+  >
+    Customize app settings and theme
+  </Card>
+</CardGroup>
+
+<Warning>
+The app requires Flutter SDK version 3.5.1 or higher as specified in `pubspec.yaml`. Ensure your Flutter installation meets this requirement.
+</Warning>

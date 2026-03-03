@@ -1,0 +1,178 @@
+---
+title: Project Structure
+description: Understand the directory structure and organization of the Flutter Meals App
+---
+
+This guide explains the project structure and how different files and directories are organized in the Flutter Meals App.
+
+## Overview
+
+The project follows Flutter's standard structure with clear separation of concerns using models, screens, widgets, providers, and data layers.
+
+## Directory Structure
+
+### Root Level
+
+```
+meals_app/
+├── lib/                    # Main application code
+├── android/                # Android platform-specific files
+├── ios/                    # iOS platform-specific files
+├── macos/                  # macOS platform-specific files
+├── web/                    # Web platform-specific files
+├── linux/                  # Linux platform-specific files
+├── windows/                # Windows platform-specific files
+├── assets/                 # Static assets (images, fonts, etc.)
+├── test/                   # Widget and unit tests
+├── pubspec.yaml           # Dependencies and asset declarations
+└── analysis_options.yaml  # Dart linter configuration
+```
+
+### lib/ Directory
+
+The `lib/` directory contains all Dart application code:
+
+```
+lib/
+├── main.dart              # App entry point and theme configuration
+├── data/                  # Static data and constants
+│   └── dummy_data.dart    # Meal categories and sample meals
+├── models/                # Data models
+│   ├── category.dart      # Category model and enum
+│   └── meal.dart          # Meal model with enums
+├── providers/             # Riverpod state management
+│   ├── favorite_meals_provider.dart
+│   ├── filters_provider.dart
+│   └── meals_provider.dart
+├── screens/               # Full-page screens
+│   ├── categories.dart    # Main categories grid screen
+│   ├── filters.dart       # Filter settings screen
+│   ├── meal_details.dart  # Individual meal details
+│   ├── meals.dart         # List of meals in a category
+│   ├── new_item.dart      # Add grocery list item
+│   ├── shopping_list.dart # Shopping list screen
+│   ├── splash_screen.dart # Initial loading screen
+│   └── tabs.dart          # Bottom navigation tabs
+└── widgets/               # Reusable UI components
+    ├── category_grid_item.dart
+    ├── grocery_list.dart
+    ├── main_drawer.dart
+    ├── meal_item.dart
+    ├── meal_item_trait.dart
+    └── new_item.dart
+```
+
+## Key Files
+
+### main.dart
+
+The application entry point (`lib/main.dart:6`) that:
+- Wraps the app in `ProviderScope` for Riverpod state management
+- Configures Material Design 3 theme
+- Sets up Google Fonts (Lato)
+- Defines the initial route (SplashScreen)
+
+### Models
+
+**category.dart** (`lib/models/category.dart`)
+- Defines the `Category` class with id, title, and color
+- Contains `Categories` enum for grocery list categories
+
+**meal.dart** (`lib/models/meal.dart`)
+- Defines the `Meal` class with all properties
+- Contains `Complexity` enum (simple, challenging, hard)
+- Contains `Affordability` enum (affordable, pricey, luxurious)
+
+### Data Layer
+
+**dummy_data.dart** (`lib/data/dummy_data.dart`)
+- `availableCategories`: List of 10 meal categories
+- `dummyMeals`: List of 10 sample meals with full details
+
+### Providers
+
+**meals_provider.dart** (`lib/providers/meals_provider.dart`)
+- Provides the list of available meals
+
+**filters_provider.dart** (`lib/providers/filters_provider.dart`)
+- Manages dietary filter state (gluten-free, lactose-free, vegetarian, vegan)
+
+**favorite_meals_provider.dart** (`lib/providers/favorite_meals_provider.dart`)
+- Manages user's favorite meals
+
+## Platform-Specific Directories
+
+### android/
+Contains Android-specific configuration:
+- `AndroidManifest.xml`
+- Gradle build files
+- App icons and resources
+
+### ios/
+Contains iOS-specific configuration:
+- `Info.plist`
+- Xcode project files
+- App icons and launch screens
+
+### macos/
+Contains macOS desktop app configuration:
+- Xcode project for macOS
+- macOS-specific entitlements
+
+### web/
+Contains web-specific files:
+- `index.html`
+- Web app manifest
+- Favicon and icons
+
+### linux/ and windows/
+Contain respective desktop platform configurations
+
+## Configuration Files
+
+### pubspec.yaml
+
+Defines project metadata and dependencies:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  transparent_image: ^2.0.1
+  flutter_riverpod: ^2.5.1
+```
+
+Key dependencies:
+- **google_fonts**: Typography (Lato font)
+- **transparent_image**: Placeholder for image loading
+- **flutter_riverpod**: State management
+
+### analysis_options.yaml
+
+Configures Dart linter rules and code analysis settings for maintaining code quality.
+
+## Assets
+
+Assets are declared in `pubspec.yaml:65` and stored in the `assets/` directory:
+
+```
+assets/
+└── images/
+    └── quiz-logo.png
+```
+
+## Best Practices
+
+1. **Separation of Concerns**: Models, screens, widgets, and providers are kept in separate directories
+2. **Reusable Widgets**: Common UI elements are extracted into the `widgets/` directory
+3. **State Management**: Riverpod providers centralize state logic
+4. **Type Safety**: Models use enums for constrained values (Complexity, Affordability)
+5. **Const Constructors**: Immutable data structures using const constructors
+
+## Next Steps
+
+- Learn how to [customize the app](/development/customization)
+- Discover how to [add new meals](/development/adding-meals)
+- Explore [theming options](/development/theming)

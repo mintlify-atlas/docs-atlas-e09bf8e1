@@ -1,0 +1,660 @@
+---
+title: "Providers"
+description: "Provider implementations and usage patterns in the Meals App"
+---
+
+## Provider Overview
+
+The Meals App uses three main providers to manage application state and data flow. Each provider serves a specific purpose in the state management architecture.
+
+## Provider Hierarchy
+
+```
+mealsProvider (source)
+    |
+    ├──> filteredMealsProvider (computed)
+    |         |
+    |         └──> filtersProvider (mutable)
+    |
+    └──> favoriteMealsProvider (mutable)
+```
+
+## Meals Provider
+
+### Purpose
+Provides the complete list of available meals from static data.
+
+### Implementation
+
+```dart
+// lib/providers/meals_provider.dart:1-6
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meals_app/data/dummy_data.dart';
+
+final mealsProvider = Provider((ref) {
+  return dummyMeals;
+});
+```
+
+### Type
+**Provider** - Immutable, read-only state
+
+### State Type
+`List<Meal>` - Complete list of all meals
+
+### Key Characteristics
+- Never changes during app lifecycle
+- Single source of truth for meal data
+- No dependencies on other providers
+- Sourced from `dummy_data.dart`
+
+### Usage Example
+
+```dart
+class MealsScreen extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final meals = ref.watch(mealsProvider);
+    
+    return ListView.builder(
+      itemCount: meals.length,
+      itemBuilder: (ctx, index) => MealItem(meal: meals[index]),
+    );
+  }
+}
+```
+
+### Data Source
+
+The provider exposes data from the dummy data file:
+
+```dart
+// lib/data/dummy_data.dart:59
+final dummyMeals = [
+  Meal(
+    id: 'm1',
+    quantity: 3,
+    title: 'Spaghetti with Tomato Sauce',
+    // ... 10 meals total
+  ),
+  // ...
+];
+```
+
+## Filters Provider
+
+### Purpose
+Manages user's dietary restriction filter preferences.
+
+### Filter Enum
+
+```dart
+// lib/providers/filters_provider.dart:4-9
+enum Filter {
+  glutenFree,
+  lactoseFree,
+  vegeterian,
+  vegan,
+}
+```
+
+### Notifier Implementation
+
+```dart
+// lib/providers/filters_provider.dart:11-27
+class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+  FiltersNotifier()
+      : super({
+          Filter.glutenFree: false,
+          Filter.lactoseFree: false,
+          Filter.vegan: false,
+          Filter.vegeterian: false,
+        });
+
+  void setFilter(Filter filter, bool isActive) {
+    state = {...state, filter: isActive};
+  }
+
+  void setFilters(Map<Filter, bool> chosenFilters) {
+    state = chosenFilters;
+  }
+}
+```
+
+### Provider Declaration
+
+```dart
+// lib/providers/filters_provider.dart:29-32
+final filtersProvider =
+    StateNotifierProvider<FiltersNotifier, Map<Filter, bool>>((ref) {
+  return FiltersNotifier();
+});
+```
+
+### Type
+**StateNotifierProvider** - Mutable state with notifier
+
+### State Type
+`Map<Filter, bool>` - Map of filters to their active status
+
+### Key Characteristics
+- Mutable state managed by FiltersNotifier
+- Initial state: all filters set to `false`
+- Provides methods to update single or multiple filters
+- Independent from other providers
+
+### State Updates
+
+**Single filter update:**
+```dart
+// Immutable update using spread operator
+void setFilter(Filter filter, bool isActive) {
+  state = {...state, filter: isActive};
+}
+```
+
+**Bulk update:**
+```dart
+// Replace entire state
+void setFilters(Map<Filter, bool> chosenFilters) {
+  state = chosenFilters;
+}
+```
+
+### Usage Example
+
+```dart
+// lib/screens/filters.dart:9-22
+class FiltersScreen extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeFilters = ref.watch(filtersProvider);
+    
+    return SwitchListTile(
+      value: activeFilters[Filter.glutenFree]!,
+      onChanged: (isChecked) {
+        ref
+            .read(filtersProvider.notifier)
+            .setFilter(Filter.glutenFree, isChecked);
+      },
+      title: Text("Gluten-free"),
+    );
+  }
+}
+```
+
+### Pattern Breakdown
+
+1. **Read current state:** `ref.watch(filtersProvider)`
+   - Widget rebuilds when filters change
+   - Access current filter values
+
+2. **Update state:** `ref.read(filtersProvider.notifier).setFilter(...)`
+   - `ref.read()` - one-time read, no rebuild
+   - `.notifier` - access the FiltersNotifier instance
+   - `.setFilter()` - call method to update state
+
+## Filtered Meals Provider
+
+### Purpose
+Provides meals filtered by active dietary restrictions.
+
+### Implementation
+
+```dart
+// lib/providers/filters_provider.dart:34-53
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final activeFilters = ref.watch(filtersProvider);
+  
+  return meals.where((meal) {
+    if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+      return false;
+    }
+    if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+      return false;
+    }
+    if (activeFilters[Filter.vegeterian]! && !meal.isVegetarian) {
+      return false;
+    }
+    if (activeFilters[Filter.vegan]! && !meal.isVegan) {
+      return false;
+    }
+    return true;
+  }).toList();
+});
+```
+
+### Type
+**Provider** - Computed/derived state
+
+### State Type
+`List<Meal>` - Filtered list of meals
+
+### Key Characteristics
+- Computed from other providers
+- No state stored directly
+- Automatically recomputes when dependencies change
+- Pure function - same inputs = same output
+
+### Dependencies
+
+1. **mealsProvider** - Source of all meals
+2. **filtersProvider** - Current filter settings
+
+When either dependency changes:
+- Riverpod marks this provider as dirty
+- Next access triggers recomputation
+- Widgets watching this provider rebuild with new data
+
+### Filter Logic
+
+The provider uses an **intersection approach**:
+- Start with all meals
+- For each active filter, exclude non-matching meals
+- Return meals that pass all active filters
+
+**Example scenarios:**
+
+```dart
+// No filters active
+// Returns: All meals
+
+// Only glutenFree active
+// Returns: Meals where isGlutenFree == true
+
+// glutenFree AND vegan active
+// Returns: Meals where isGlutenFree == true AND isVegan == true
+```
+
+### Usage Example
+
+```dart
+// lib/screens/tabs.dart:54-58
+class _TabsScreenState extends ConsumerState<TabsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final availableMeals = ref.watch(filteredMealsProvider);
+
+    Widget activeScreen = CategoriesScreen(
+      availableMeals: availableMeals,  // Pass filtered meals
+    );
+    // ...
+  }
+}
+```
+
+### Performance Optimization
+
+- **Caching**: Result is cached until dependencies change
+- **Lazy evaluation**: Only computed when accessed
+- **Selective rebuilds**: Only widgets watching this provider rebuild
+
+## Favorite Meals Provider
+
+### Purpose
+Manages user's favorite meals list.
+
+### Notifier Implementation
+
+```dart
+// lib/providers/favorite_meals_provider.dart:4-16
+class FavoriteMealsNotifier extends StateNotifier<List<Meal>> {
+  FavoriteMealsNotifier() : super([]);
+
+  bool toggleMealFavoriteStatus(Meal meal) {
+    final isExisting = state.contains(meal);
+    if (isExisting) {
+      state = state.where((m) => m.id != meal.id).toList();
+      return false;
+    } else {
+      state = [...state, meal];
+      return true;
+    }
+  }
+}
+```
+
+### Provider Declaration
+
+```dart
+// lib/providers/favorite_meals_provider.dart:19-22
+final favoriteMealsProvider =
+    StateNotifierProvider<FavoriteMealsNotifier, List<Meal>>((ref) {
+  return FavoriteMealsNotifier();
+});
+```
+
+### Type
+**StateNotifierProvider** - Mutable state with notifier
+
+### State Type
+`List<Meal>` - List of favorite meals
+
+### Key Characteristics
+- Mutable state managed by FavoriteMealsNotifier
+- Initial state: empty list `[]`
+- Toggle operation: add if not present, remove if present
+- Returns boolean indicating new favorite status
+- Independent from filter state
+
+### State Updates
+
+**Adding to favorites:**
+```dart
+state = [...state, meal];  // Immutable append
+```
+
+**Removing from favorites:**
+```dart
+state = state.where((m) => m.id != meal.id).toList();  // Immutable filter
+```
+
+### Return Value Pattern
+
+The `toggleMealFavoriteStatus` method returns a boolean:
+- `true` - Meal was added to favorites
+- `false` - Meal was removed from favorites
+
+This enables UI feedback:
+
+```dart
+void _toggleFavorite() {
+  final wasAdded = ref
+      .read(favoriteMealsProvider.notifier)
+      .toggleMealFavoriteStatus(widget.meal);
+      
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(wasAdded ? 'Added to favorites' : 'Removed from favorites'),
+    ),
+  );
+}
+```
+
+### Usage Example
+
+```dart
+// Reading favorites (e.g., in Favorites tab)
+class FavoritesTab extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favoriteMeals = ref.watch(favoriteMealsProvider);
+    
+    if (favoriteMeals.isEmpty) {
+      return Center(child: Text('No favorites yet!'));
+    }
+    
+    return MealsScreen(meals: favoriteMeals);
+  }
+}
+
+// Toggling favorite (e.g., in MealDetailsScreen)
+class MealDetailsScreen extends ConsumerWidget {
+  final Meal meal;
+  
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favoriteMeals = ref.watch(favoriteMealsProvider);
+    final isFavorite = favoriteMeals.contains(meal);
+    
+    return IconButton(
+      icon: Icon(isFavorite ? Icons.star : Icons.star_border),
+      onPressed: () {
+        ref
+            .read(favoriteMealsProvider.notifier)
+            .toggleMealFavoriteStatus(meal);
+      },
+    );
+  }
+}
+```
+
+### Checking Favorite Status
+
+```dart
+final favoriteMeals = ref.watch(favoriteMealsProvider);
+final isFavorite = favoriteMeals.contains(meal);
+```
+
+## Provider Access Patterns
+
+### ref.watch() - For Reactive Updates
+
+Use when widget should rebuild on state changes:
+
+```dart
+final meals = ref.watch(filteredMealsProvider);
+// Widget rebuilds when filtered meals change
+```
+
+**When to use:**
+- Displaying state in UI
+- State affects widget tree
+- Need automatic reactivity
+
+### ref.read() - For One-Time Access
+
+Use for actions that don't need reactivity:
+
+```dart
+onPressed: () {
+  final notifier = ref.read(favoriteMealsProvider.notifier);
+  notifier.toggleMealFavoriteStatus(meal);
+}
+```
+
+**When to use:**
+- Event handlers
+- One-time operations
+- Updating state
+
+### ref.listen() - For Side Effects
+
+Execute code when state changes:
+
+```dart
+ref.listen(filtersProvider, (previous, next) {
+  print('Filters changed from $previous to $next');
+});
+```
+
+**When to use:**
+- Showing snackbars
+- Navigation
+- Logging
+
+## Provider Dependencies Diagram
+
+```
+┌─────────────────┐
+│  mealsProvider  │ (static data)
+└────────┬────────┘
+         │
+         ├──────────────────┐
+         │                  │
+         v                  v
+┌────────────────────┐  ┌──────────────────────┐
+│ filtersProvider    │  │ favoriteMealsProvider│
+│ (user preferences) │  │ (user data)          │
+└────────┬───────────┘  └──────────────────────┘
+         │
+         v
+┌──────────────────────┐
+│ filteredMealsProvider│ (computed)
+└──────────────────────┘
+```
+
+## Real-World Usage in Screens
+
+### TabsScreen - Multiple Providers
+
+```dart
+// lib/screens/tabs.dart:54-67
+class _TabsScreenState extends ConsumerState<TabsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    // Watch filtered meals for Categories tab
+    final availableMeals = ref.watch(filteredMealsProvider);
+
+    Widget activeScreen = CategoriesScreen(
+      availableMeals: availableMeals,
+    );
+
+    if (_selectedScreenIndex == 1) {
+      // Watch favorites for Favorites tab
+      final favoriteMeals = ref.watch(favoriteMealsProvider);
+      activeScreen = MealsScreen(
+        meals: favoriteMeals,
+      );
+    }
+    // ...
+  }
+}
+```
+
+**Pattern:**
+- Uses `ConsumerStatefulWidget` for local + provider state
+- Watches multiple providers in same build method
+- Different providers for different tabs
+
+## Testing Providers
+
+### Testing StateNotifier
+
+```dart
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('toggle adds meal to empty favorites', () {
+    final container = ProviderContainer();
+    final notifier = container.read(favoriteMealsProvider.notifier);
+    
+    final result = notifier.toggleMealFavoriteStatus(testMeal);
+    
+    expect(result, true);  // Was added
+    expect(
+      container.read(favoriteMealsProvider),
+      [testMeal],
+    );
+  });
+  
+  test('toggle removes meal from favorites', () {
+    final container = ProviderContainer();
+    final notifier = container.read(favoriteMealsProvider.notifier);
+    
+    notifier.toggleMealFavoriteStatus(testMeal);
+    final result = notifier.toggleMealFavoriteStatus(testMeal);
+    
+    expect(result, false);  // Was removed
+    expect(
+      container.read(favoriteMealsProvider),
+      [],
+    );
+  });
+}
+```
+
+### Testing Computed Providers
+
+```dart
+test('filtered meals returns only vegan meals when vegan filter active', () {
+  final container = ProviderContainer(
+    overrides: [
+      mealsProvider.overrideWithValue([veganMeal, nonVeganMeal]),
+    ],
+  );
+  
+  // Activate vegan filter
+  container
+      .read(filtersProvider.notifier)
+      .setFilter(Filter.vegan, true);
+  
+  final filtered = container.read(filteredMealsProvider);
+  
+  expect(filtered, [veganMeal]);
+  expect(filtered, isNot(contains(nonVeganMeal)));
+});
+```
+
+## Best Practices
+
+### 1. Provider Naming Convention
+
+```dart
+final mealsProvider = ...           // Data provider
+final filtersProvider = ...         // State provider
+final filteredMealsProvider = ...   // Computed provider
+```
+
+Suffix with "Provider" for clarity.
+
+### 2. Keep Notifiers Focused
+
+```dart
+// Good: Single responsibility
+class FavoriteMealsNotifier extends StateNotifier<List<Meal>> {
+  bool toggleMealFavoriteStatus(Meal meal) { /* ... */ }
+}
+
+// Bad: Too many responsibilities
+class AppNotifier extends StateNotifier<AppState> {
+  void toggleFavorite() { /* ... */ }
+  void setFilter() { /* ... */ }
+  void updateTheme() { /* ... */ }
+}
+```
+
+### 3. Use Computed Providers for Derived State
+
+```dart
+// Good: Computed provider
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final filters = ref.watch(filtersProvider);
+  return meals.where(/* filtering logic */).toList();
+});
+
+// Bad: Computing in widget
+Widget build(context) {
+  final meals = ref.watch(mealsProvider);
+  final filters = ref.watch(filtersProvider);
+  final filtered = meals.where(/* ... */).toList();  // Recalculates on every build
+}
+```
+
+### 4. Return Meaningful Values from Notifier Methods
+
+```dart
+// Good: Returns status for UI feedback
+bool toggleMealFavoriteStatus(Meal meal) {
+  // ...
+  return wasAdded;
+}
+
+// Bad: No return value
+void toggleMealFavoriteStatus(Meal meal) {
+  // UI has to check state separately
+}
+```
+
+### 5. Initialize State in Constructor
+
+```dart
+// Good: Clear initial state
+class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+  FiltersNotifier()
+      : super({
+          Filter.glutenFree: false,
+          Filter.lactoseFree: false,
+          Filter.vegan: false,
+          Filter.vegeterian: false,
+        });
+}
+```
+
+## Next Steps
+
+- [State Management](/architecture/state-management) - Deep dive into Riverpod patterns
+- [Data Models](/architecture/data-models) - Understanding the data being provided

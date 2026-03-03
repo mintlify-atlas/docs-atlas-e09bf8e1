@@ -1,80 +1,380 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get the Meals App up and running in minutes
 ---
 
-## Get started in three steps
+Get the Flutter Meals App running on your device or emulator in just a few minutes. This guide assumes you've already completed the [installation](/installation) steps.
 
-Get your documentation site running locally and make your first customization.
+## Launch the app
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Navigate to the project">
+    ```bash
+    cd mlsapp
+    ```
+  </Step>
+  
+  <Step title="Start an emulator or connect a device">
+    <Tabs>
+      <Tab title="iOS Simulator">
+        ```bash
+        open -a Simulator
+        ```
+      </Tab>
+      <Tab title="Android Emulator">
+        ```bash
+        flutter emulators --launch <emulator_id>
+        # Or use Android Studio to start an emulator
+        ```
+      </Tab>
+      <Tab title="Physical Device">
+        Connect your device via USB and ensure USB debugging is enabled
+      </Tab>
+    </Tabs>
+    
+    Verify your device is connected:
+    ```bash
+    flutter devices
+    ```
+  </Step>
+  
+  <Step title="Run the app">
+    ```bash
+    flutter run
+    ```
+    
+    The app will compile and launch. First build may take a few minutes.
+  </Step>
+  
+  <Step title="Explore the app">
+    Once launched, you'll see the splash screen briefly, then the main categories screen.
+  </Step>
+</Steps>
+
+## First launch walkthrough
+
+### Categories screen
+
+The app opens to a colorful grid of meal categories with slide-in animations:
+
+```dart
+// From lib/screens/categories.dart:43-56
+InkWell(
+  onTap: () {
+    _selectCategory(context, category);
+  },
+  splashColor: Theme.of(context).primaryColor,
+  borderRadius: BorderRadius.circular(16),
+  child: Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: LinearGradient(
+        colors: [
+          category.color.withOpacity(0.55),
+          category.color.withOpacity(0.9),
+        ],
+      ),
+    ),
+  ),
+)
+```
+
+Each category card has:
+- **Gradient background** with the category's color
+- **Smooth animations** (300ms slide transition)
+- **Touch feedback** with InkWell splash effect
+
+Tap any category to view meals in that category.
+
+### Meals list screen
+
+Shows all meals for the selected category (or favorites):
+
+```dart
+// From lib/screens/meals.dart
+MealsScreen(
+  title: category.title,
+  meals: filteredMeals,
+)
+```
+
+Each meal card displays:
+- Hero-animated image
+- Title, duration, complexity, affordability
+- Dietary icons (vegetarian, vegan, gluten-free, lactose-free)
+
+### Meal details screen
+
+Tap a meal to see the full recipe with:
+- Large hero image
+- Ingredients list
+- Step-by-step instructions
+- Favorite toggle button
+
+```dart
+// From lib/screens/meal_details.dart:23-50
+IconButton(
+  onPressed: () {
+    final wasAdded = ref
+        .read(favoriteMealsProvider.notifier)
+        .toggleMealFavoriteStatus(meal);
+        
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(wasAdded 
+          ? 'Meal added to favorites!' 
+          : 'Meal removed from favorites.'),
+      ),
+    );
+  },
+  icon: AnimatedSwitcher(
+    duration: const Duration(milliseconds: 400),
+    transitionBuilder: (child, animation) {
+      return SizeTransition(
+        sizeFactor: animation,
+        child: child,
+      );
+    },
+    child: Icon(
+      isFavorite ? Icons.star : Icons.star_border,
+      key: ValueKey(isFavorite),
+    ),
+  ),
+)
+```
+
+The star icon animates when toggling favorites.
+
+### Bottom navigation
+
+The app has two main tabs accessible via bottom navigation:
+
+```dart
+// From lib/screens/tabs.dart:76-89
+BottomNavigationBar(
+  onTap: _selectPage,
+  currentIndex: _selectedScreenIndex,
+  items: const [
+    BottomNavigationBarItem(
+      icon: Icon(Icons.set_meal),
+      label: "Categories",
+    ),
+    BottomNavigationBarItem(
+      icon: Icon(Icons.star),
+      label: "Favorites",
+    )
+  ],
+)
+```
+
+- **Categories tab** - Browse all meal categories
+- **Favorites tab** - Quick access to your favorite meals
+
+### Side drawer
+
+Tap the hamburger menu to access:
+- **Meals** - Return to categories (current screen indicator)
+- **Filters** - Set dietary preferences
+- **Shopping List** - Manage your grocery list
+
+### Filters screen
+
+Set your dietary restrictions:
+
+```dart
+// From lib/screens/filters.dart:17-38
+SwitchListTile(
+  value: activeFilters[Filter.glutenFree]!,
+  onChanged: (isChecked) {
+    ref.read(filtersProvider.notifier).setFilter(
+      Filter.glutenFree,
+      isChecked,
+    );
+  },
+  title: Text(
+    'Gluten-free',
+    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  ),
+  subtitle: Text(
+    'Only include gluten-free meals.',
+    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  ),
+  activeColor: Theme.of(context).colorScheme.tertiary,
+  contentPadding: const EdgeInsets.only(left: 34, right: 22),
+)
+```
+
+Available filters:
+- Gluten-free
+- Lactose-free
+- Vegetarian
+- Vegan
+
+Filters automatically update meal lists throughout the app:
+
+```dart
+// From lib/providers/filters_provider.dart:34-53
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final activeFilters = ref.watch(filtersProvider);
+  
+  return meals.where((meal) {
+    if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+      return false;
+    }
+    if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+      return false;
+    }
+    if (activeFilters[Filter.vegeterian]! && !meal.isVegetarian) {
+      return false;
+    }
+    if (activeFilters[Filter.vegan]! && !meal.isVegan) {
+      return false;
+    }
+    return true;
+  }).toList();
+});
+```
+
+### Shopping list
+
+Add grocery items with:
+- Item name (2-50 characters)
+- Quantity (positive integer)
+- Category with color preview
+
+```dart
+// From lib/screens/shopping_list.dart:13-17
+void _addNewItem() {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (ctx) => const NewItemScreen(),
+  ));
+}
+```
+
+## Hot reload in action
+
+Flutter's hot reload lets you see changes instantly without restarting the app.
+
+<Steps>
+  <Step title="Make a change">
+    Edit a file, for example change a category color in `lib/data/dummy_data.dart`
+  </Step>
+  
+  <Step title="Save the file">
+    Press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux)
+  </Step>
+  
+  <Step title="See instant updates">
+    The app updates immediately while preserving its state
+  </Step>
+</Steps>
+
+<Tip>
+Use `r` in the terminal to hot reload, or `R` to hot restart (full rebuild)
+</Tip>
+
+## Key concepts in action
+
+<CardGroup cols={2}>
+  <Card title="State management" icon="database">
+    Riverpod providers automatically update UI when data changes. Try toggling a favorite to see instant updates across screens.
+  </Card>
+  <Card title="Navigation" icon="route">
+    Material page routes create smooth screen transitions. Notice the hero animation on meal images.
+  </Card>
+  <Card title="Animations" icon="wand-magic-sparkles">
+    Built-in animations include slide transitions, animated switcher, and hero animations. All configurable in the source code.
+  </Card>
+  <Card title="Material Design 3" icon="palette">
+    Modern theming with color schemes, dynamic colors, and Google Fonts. The dark theme uses an orange/brown seed color.
+  </Card>
+</CardGroup>
+
+## Build for production
+
+<Info>
+Development builds include debugging tools. For production, create optimized release builds.
+</Info>
+
+<CodeGroup>
+```bash Android APK
+flutter build apk --release
+# Output: build/app/outputs/flutter-apk/app-release.apk
+```
+
+```bash Android App Bundle
+flutter build appbundle --release
+# Output: build/app/outputs/bundle/release/app-release.aab
+# Required for Google Play Store
+```
+
+```bash iOS
+flutter build ios --release
+# Then archive and distribute via Xcode
+```
+</CodeGroup>
+
+## Common tasks
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion title="How do I add a new meal?">
+    Edit `lib/data/dummy_data.dart` and add a new `Meal` object to the `dummyMeals` list. See [Adding Meals](/development/adding-meals) for details.
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+  
+  <Accordion title="How do I add a new category?">
+    Edit the `availableCategories` list in `lib/data/dummy_data.dart`. See [Customization](/development/customization) for details.
   </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
+  
+  <Accordion title="How do I change the app name?">
+    Update the `name` field in `pubspec.yaml` and platform-specific files:
+    - Android: `android/app/src/main/AndroidManifest.xml`
+    - iOS: `ios/Runner/Info.plist`
+  </Accordion>
+  
+  <Accordion title="Hot reload not working?">
+    Some changes require a hot restart (`R`) or full rebuild:
+    - Changes to `main()`
+    - Changes to global variables
+    - Changes to native code
+    - Adding new assets
+  </Accordion>
+  
+  <Accordion title="What keyboard shortcuts are available?">
+    - `r` - Hot reload
+    - `R` - Hot restart
+    - `p` - Toggle performance overlay
+    - `o` - Toggle platform (iOS/Android)
+    - `q` - Quit
+    - `h` - Help
   </Accordion>
 </AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Core features" icon="star" href="/features/categories">
+    Explore categories, meals, favorites, filters, and shopping lists
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Understand the app's structure and design patterns
+  </Card>
+  <Card title="Components" icon="cubes" href="/components/screens">
+    Learn about screens, widgets, and navigation
+  </Card>
+  <Card title="Customization" icon="palette" href="/development/customization">
+    Make the app your own with custom categories and themes
+  </Card>
+  <Card title="State management" icon="layer-group" href="/architecture/state-management">
+    Deep dive into Riverpod state management
+  </Card>
+  <Card title="Theming" icon="paintbrush" href="/development/theming">
+    Customize colors, fonts, and Material Design settings
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

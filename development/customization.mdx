@@ -1,0 +1,287 @@
+---
+title: Customization Guide
+description: Learn how to customize categories, colors, and UI components in the Flutter Meals App
+---
+
+This guide covers the main customization options available in the Flutter Meals App, including modifying categories, changing colors, and adjusting UI components.
+
+## Customizing Categories
+
+### Modifying Meal Categories
+
+Categories are defined in `lib/data/dummy_data.dart:6`. Each category requires:
+- **id**: Unique identifier (e.g., 'c1', 'c2')
+- **title**: Display name
+- **color**: Material color
+
+```dart
+const availableCategories = [
+  Category(
+    id: 'c1',
+    title: 'Italian',
+    color: Colors.purple,
+  ),
+  Category(
+    id: 'c2',
+    title: 'Quick & Easy',
+    color: Colors.red,
+  ),
+  // Add more categories...
+];
+```
+
+### Adding a New Category
+
+1. Open `lib/data/dummy_data.dart`
+2. Add a new `Category` to the `availableCategories` list:
+
+```dart
+Category(
+  id: 'c11',
+  title: 'Desserts',
+  color: Colors.pinkAccent,
+),
+```
+
+3. Use the new category when creating meals (see [Adding Meals](/development/adding-meals))
+
+### Available Colors
+
+Flutter's Material library provides many built-in colors:
+
+```dart
+Colors.purple
+Colors.red
+Colors.orange
+Colors.amber
+Colors.blue
+Colors.green
+Colors.lightBlue
+Colors.lightGreen
+Colors.pink
+Colors.teal
+Colors.indigo
+Colors.cyan
+Colors.lime
+Colors.brown
+Colors.grey
+Colors.blueGrey
+```
+
+You can also use color variants:
+
+```dart
+Colors.purple[300]     // Lighter purple
+Colors.purple[700]     // Darker purple
+Colors.purpleAccent    // Accent variant
+```
+
+Or define custom colors:
+
+```dart
+Color.fromARGB(255, 131, 57, 0)      // ARGB format
+Color.fromRGBO(131, 57, 0, 1.0)      // RGBA format
+Color(0xFF833900)                     // Hex format
+```
+
+## Customizing UI Components
+
+### Category Grid Layout
+
+Modify the grid in `lib/screens/categories.dart` by adjusting the `GridView` parameters:
+
+```dart
+GridView(
+  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 2,        // Number of columns
+    childAspectRatio: 3 / 2,  // Width to height ratio
+    crossAxisSpacing: 20,     // Horizontal spacing
+    mainAxisSpacing: 20,      // Vertical spacing
+  ),
+  children: [...],
+)
+```
+
+### Category Grid Item Styling
+
+Customize individual category cards in `lib/widgets/category_grid_item.dart`:
+
+```dart
+Container(
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(16),  // Adjust corner radius
+    gradient: LinearGradient(
+      colors: [
+        category.color.withOpacity(0.55),
+        category.color.withOpacity(0.9),
+      ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+  ),
+)
+```
+
+### Meal Item Card
+
+Customize meal cards in `lib/widgets/meal_item.dart`:
+
+```dart
+Card(
+  elevation: 4,              // Shadow depth
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(12),  // Corner radius
+  ),
+)
+```
+
+### Navigation Drawer
+
+Modify the drawer menu in `lib/widgets/main_drawer.dart`:
+
+```dart
+DrawerHeader(
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      colors: [
+        Theme.of(context).colorScheme.primaryContainer,
+        Theme.of(context).colorScheme.primaryContainer.withOpacity(0.8),
+      ],
+    ),
+  ),
+)
+```
+
+## Customizing App Behavior
+
+### Default Filters
+
+Change default filter settings in `lib/providers/filters_provider.dart`:
+
+```dart
+class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+  FiltersNotifier()
+      : super({
+          Filter.glutenFree: false,    // Set to true to enable by default
+          Filter.lactoseFree: false,
+          Filter.vegetarian: false,
+          Filter.vegan: false,
+        });
+}
+```
+
+### Initial Screen
+
+Change the app's starting screen in `lib/main.dart:33`:
+
+```dart
+MaterialApp(
+  home: const SplashScreen(),  // Current default
+  // OR
+  home: const TabsScreen(),     // Skip splash, go to main screen
+)
+```
+
+### App Title
+
+Update the app title in `lib/main.dart:31`:
+
+```dart
+MaterialApp(
+  title: 'Flutter Demo',  // Change to your app name
+)
+```
+
+## Customizing Text Styles
+
+### Category Titles
+
+Modify category title styling in `lib/widgets/category_grid_item.dart`:
+
+```dart
+Text(
+  category.title,
+  style: Theme.of(context).textTheme.titleLarge!.copyWith(
+    color: Theme.of(context).colorScheme.onSurface,
+    fontWeight: FontWeight.bold,    // Adjust weight
+    fontSize: 24,                    // Adjust size
+  ),
+)
+```
+
+### Meal Titles
+
+Customize meal title text in `lib/widgets/meal_item.dart`:
+
+```dart
+Text(
+  meal.title,
+  maxLines: 2,
+  overflow: TextOverflow.ellipsis,
+  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+    fontWeight: FontWeight.w600,
+    fontSize: 18,
+  ),
+)
+```
+
+## Icon Customization
+
+### Meal Traits Icons
+
+Modify icons for duration, complexity, and affordability in `lib/widgets/meal_item_trait.dart`:
+
+```dart
+Icon(
+  icon,
+  size: 20,              // Adjust icon size
+  color: Colors.white,   // Change icon color
+)
+```
+
+### Navigation Icons
+
+Customize bottom navigation icons in `lib/screens/tabs.dart`:
+
+```dart
+BottomNavigationBarItem(
+  icon: Icon(Icons.set_meal),        // Change icon
+  label: 'Categories',               // Change label
+)
+```
+
+## Animation and Transitions
+
+### Page Transitions
+
+Customize screen transitions when navigating:
+
+```dart
+Navigator.of(context).push(
+  PageRouteBuilder(
+    pageBuilder: (context, animation, secondaryAnimation) => MealDetailsScreen(
+      meal: meal,
+    ),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      return FadeTransition(
+        opacity: animation,
+        child: child,
+      );
+    },
+  ),
+);
+```
+
+## Best Practices
+
+1. **Use Theme Colors**: Reference `Theme.of(context).colorScheme` instead of hardcoding colors
+2. **Responsive Sizing**: Use `MediaQuery.of(context).size` for responsive layouts
+3. **Maintain Consistency**: Keep spacing, border radius, and elevation consistent
+4. **Test on Multiple Platforms**: Verify customizations work on iOS, Android, and web
+5. **Use Constants**: Define repeated values as constants to avoid magic numbers
+
+## Next Steps
+
+- Learn how to [add new meals](/development/adding-meals)
+- Explore [theming options](/development/theming)
+- Review the [project structure](/development/project-structure)

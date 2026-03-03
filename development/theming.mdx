@@ -1,0 +1,407 @@
+---
+title: Theming
+description: Configure Material Design 3 themes, color schemes, and typography in the Flutter Meals App
+---
+
+This guide covers the theming system used in the Flutter Meals App, including Material Design 3 configuration, color schemes, and Google Fonts integration.
+
+## Theme Configuration
+
+### Main Theme Setup
+
+The app theme is defined in `lib/main.dart:14`:
+
+```dart
+final theme = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    brightness: Brightness.dark,
+    seedColor: const Color.fromARGB(255, 131, 57, 0),
+  ),
+  textTheme: GoogleFonts.latoTextTheme(),
+);
+```
+
+This configuration:
+- Enables **Material Design 3** (`useMaterial3: true`)
+- Sets a **dark theme** (`Brightness.dark`)
+- Uses a **brown/orange seed color** to generate the color scheme
+- Applies **Lato font** from Google Fonts
+
+### Applying the Theme
+
+The theme is applied to the entire app in `lib/main.dart:29`:
+
+```dart
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Flutter Demo',
+      theme: theme,  // Apply the theme
+      home: const SplashScreen(),
+    );
+  }
+}
+```
+
+## Material Design 3
+
+### What is Material Design 3?
+
+Material Design 3 (also called Material You) is Google's latest design system featuring:
+- Dynamic color schemes
+- Improved component designs
+- Better accessibility
+- Adaptive layouts
+
+### Key Features Used
+
+**ColorScheme.fromSeed**: Generates a complete color palette from a single seed color:
+
+```dart
+ColorScheme.fromSeed(
+  brightness: Brightness.dark,
+  seedColor: const Color.fromARGB(255, 131, 57, 0),
+)
+```
+
+This automatically creates:
+- `primary`, `onPrimary`
+- `secondary`, `onSecondary`
+- `tertiary`, `onTertiary`
+- `surface`, `onSurface`
+- `background`, `onBackground`
+- `error`, `onError`
+- And many more color roles
+
+## Color Scheme
+
+### Seed Color
+
+The seed color is a warm brown/orange: `Color.fromARGB(255, 131, 57, 0)`
+
+This generates a harmonious color palette with:
+- Primary colors in orange/brown tones
+- Complementary secondary and tertiary colors
+- Proper contrast ratios for accessibility
+
+### Changing the Seed Color
+
+To change the overall app color scheme, modify the seed color in `lib/main.dart:18`:
+
+```dart
+ColorScheme.fromSeed(
+  brightness: Brightness.dark,
+  seedColor: Colors.blue,  // Change to any color
+)
+```
+
+Examples:
+
+```dart
+// Deep purple theme
+seedColor: Colors.deepPurple
+
+// Teal theme
+seedColor: Colors.teal
+
+// Custom color
+seedColor: const Color(0xFF6750A4)
+
+// From ARGB
+seedColor: const Color.fromARGB(255, 103, 80, 164)
+```
+
+### Light vs Dark Theme
+
+Switch between light and dark themes by changing brightness:
+
+**Dark Theme** (current):
+```dart
+ColorScheme.fromSeed(
+  brightness: Brightness.dark,
+  seedColor: const Color.fromARGB(255, 131, 57, 0),
+)
+```
+
+**Light Theme**:
+```dart
+ColorScheme.fromSeed(
+  brightness: Brightness.light,
+  seedColor: const Color.fromARGB(255, 131, 57, 0),
+)
+```
+
+### Using Theme Colors in Widgets
+
+Access theme colors using `Theme.of(context).colorScheme`:
+
+```dart
+Container(
+  color: Theme.of(context).colorScheme.primary,
+  child: Text(
+    'Hello',
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onPrimary,
+    ),
+  ),
+)
+```
+
+### Common Color Roles
+
+| Role | Usage |
+|------|-------|
+| `primary` | Main brand color for key components |
+| `onPrimary` | Text/icons on primary color |
+| `secondary` | Less prominent components |
+| `onSecondary` | Text/icons on secondary color |
+| `surface` | Cards, sheets, menus |
+| `onSurface` | Text/icons on surface |
+| `background` | Screen background |
+| `onBackground` | Text/icons on background |
+| `error` | Error states |
+| `onError` | Text/icons on error color |
+
+## Typography with Google Fonts
+
+### Current Font: Lato
+
+The app uses the Lato font family from Google Fonts (`lib/main.dart:20`):
+
+```dart
+textTheme: GoogleFonts.latoTextTheme(),
+```
+
+### Changing Fonts
+
+Google Fonts provides 1000+ font families. To change the font:
+
+**Step 1**: The `google_fonts` package is already included in `pubspec.yaml:38`
+
+**Step 2**: Change the font in `lib/main.dart:20`:
+
+```dart
+textTheme: GoogleFonts.robotoTextTheme(),
+```
+
+### Popular Font Choices
+
+```dart
+// Sans-serif fonts
+GoogleFonts.robotoTextTheme()      // Google's primary font
+GoogleFonts.openSansTextTheme()    // Highly readable
+GoogleFonts.montserratTextTheme()  // Modern and geometric
+GoogleFonts.poppinsTextTheme()     // Rounded and friendly
+GoogleFonts.interTextTheme()       // Designed for screens
+
+// Serif fonts
+GoogleFonts.loraTextTheme()        // Elegant serif
+GoogleFonts.merriweatherTextTheme() // Readable serif
+GoogleFonts.playfairDisplayTextTheme() // Stylish headers
+
+// Monospace fonts
+GoogleFonts.sourceCodeProTextTheme()  // Code and technical
+GoogleFonts.robotoMonoTextTheme()     // Google's mono font
+```
+
+### Custom Font Weights
+
+Apply specific font weights:
+
+```dart
+Text(
+  'Bold Title',
+  style: GoogleFonts.lato(
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+  ),
+)
+```
+
+Available weights:
+- `FontWeight.w100` - Thin
+- `FontWeight.w300` - Light
+- `FontWeight.w400` - Regular (normal)
+- `FontWeight.w500` - Medium
+- `FontWeight.w600` - Semi-bold
+- `FontWeight.w700` - Bold
+- `FontWeight.w900` - Black
+
+### Text Theme Styles
+
+Material 3 provides predefined text styles:
+
+```dart
+// Large text
+Theme.of(context).textTheme.displayLarge
+Theme.of(context).textTheme.displayMedium
+Theme.of(context).textTheme.displaySmall
+
+// Headlines
+Theme.of(context).textTheme.headlineLarge
+Theme.of(context).textTheme.headlineMedium
+Theme.of(context).textTheme.headlineSmall
+
+// Titles
+Theme.of(context).textTheme.titleLarge
+Theme.of(context).textTheme.titleMedium
+Theme.of(context).textTheme.titleSmall
+
+// Body text
+Theme.of(context).textTheme.bodyLarge
+Theme.of(context).textTheme.bodyMedium
+Theme.of(context).textTheme.bodySmall
+
+// Labels
+Theme.of(context).textTheme.labelLarge
+Theme.of(context).textTheme.labelMedium
+Theme.of(context).textTheme.labelSmall
+```
+
+### Example Usage
+
+```dart
+Text(
+  'Meal Title',
+  style: Theme.of(context).textTheme.titleLarge!.copyWith(
+    color: Theme.of(context).colorScheme.onSurface,
+    fontWeight: FontWeight.bold,
+  ),
+)
+```
+
+## Advanced Theming
+
+### Custom Theme Extensions
+
+Extend the theme with custom properties:
+
+```dart
+final theme = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    brightness: Brightness.dark,
+    seedColor: const Color.fromARGB(255, 131, 57, 0),
+  ),
+  textTheme: GoogleFonts.latoTextTheme(),
+  
+  // Custom component themes
+  cardTheme: CardTheme(
+    elevation: 4,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+  ),
+  
+  appBarTheme: AppBarTheme(
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+  ),
+);
+```
+
+### Supporting Both Light and Dark Themes
+
+Provide both themes and let the system choose:
+
+```dart
+class MyApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          brightness: Brightness.light,
+          seedColor: const Color.fromARGB(255, 131, 57, 0),
+        ),
+        textTheme: GoogleFonts.latoTextTheme(),
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          brightness: Brightness.dark,
+          seedColor: const Color.fromARGB(255, 131, 57, 0),
+        ),
+        textTheme: GoogleFonts.latoTextTheme(),
+      ),
+      themeMode: ThemeMode.system,  // Use system preference
+      home: const SplashScreen(),
+    );
+  }
+}
+```
+
+Theme modes:
+- `ThemeMode.system` - Follow device settings
+- `ThemeMode.light` - Always light
+- `ThemeMode.dark` - Always dark
+
+### Custom ColorScheme
+
+Define a fully custom color scheme:
+
+```dart
+colorScheme: const ColorScheme(
+  brightness: Brightness.dark,
+  primary: Color(0xFF833900),
+  onPrimary: Color(0xFFFFFFFF),
+  secondary: Color(0xFF6750A4),
+  onSecondary: Color(0xFFFFFFFF),
+  error: Color(0xFFBA1A1A),
+  onError: Color(0xFFFFFFFF),
+  background: Color(0xFF1C1B1F),
+  onBackground: Color(0xFFE6E1E5),
+  surface: Color(0xFF1C1B1F),
+  onSurface: Color(0xFFE6E1E5),
+),
+```
+
+## Best Practices
+
+1. **Use Theme Colors**: Always reference `Theme.of(context).colorScheme` instead of hardcoding colors
+2. **Consistent Typography**: Use `Theme.of(context).textTheme` styles for consistency
+3. **Test Both Themes**: If supporting light/dark, test thoroughly in both modes
+4. **Accessibility**: Ensure sufficient contrast ratios (Material 3 handles this automatically)
+5. **Semantic Colors**: Use color roles semantically (e.g., `error` for errors, not decoration)
+
+## Testing Theme Changes
+
+### Hot Reload
+
+After modifying the theme:
+1. Save `lib/main.dart`
+2. Press `r` in terminal for hot reload
+3. Or press `R` for hot restart (required for theme changes)
+
+### Preview Different Themes
+
+Quickly test different configurations:
+
+```dart
+// Test different seed colors
+seedColor: Colors.blue
+seedColor: Colors.green
+seedColor: Colors.purple
+
+// Test different fonts
+GoogleFonts.robotoTextTheme()
+GoogleFonts.openSansTextTheme()
+GoogleFonts.poppinsTextTheme()
+```
+
+## Resources
+
+- [Material Design 3](https://m3.material.io/) - Official design system documentation
+- [Google Fonts](https://fonts.google.com/) - Browse available fonts
+- [Flutter ThemeData](https://api.flutter.dev/flutter/material/ThemeData-class.html) - Official Flutter documentation
+- [ColorScheme](https://api.flutter.dev/flutter/material/ColorScheme-class.html) - Color scheme documentation
+
+## Next Steps
+
+- Learn how to [customize components](/development/customization)
+- Discover how to [add new meals](/development/adding-meals)
+- Review the [project structure](/development/project-structure)

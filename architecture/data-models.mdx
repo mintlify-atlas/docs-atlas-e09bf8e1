@@ -1,0 +1,516 @@
+---
+title: "Data Models"
+description: "Category and Meal models with enums and data structures"
+---
+
+## Data Model Overview
+
+The Meals App uses immutable data models to represent core entities. All models follow Flutter best practices with `const` constructors and `final` fields.
+
+## Meal Model
+
+The `Meal` class represents a recipe with all its properties and metadata.
+
+### Class Definition
+
+```dart
+// lib/models/meal.dart:15-47
+class Meal {
+  const Meal({
+    required this.id,
+    required this.categories,
+    required this.title,
+    required this.imageUrl,
+    required this.ingredients,
+    required this.steps,
+    required this.duration,
+    required this.complexity,
+    required this.affordability,
+    required this.isGlutenFree,
+    required this.isLactoseFree,
+    required this.isVegan,
+    required this.isVegetarian,
+    required this.quantity,
+  });
+
+  final String id;
+  final List<Category> categories;
+  final String title;
+  final String imageUrl;
+  final List<String> ingredients;
+  final List<String> steps;
+  final int duration;
+  final int quantity;
+  final Complexity complexity;
+  final Affordability affordability;
+  final bool isGlutenFree;
+  final bool isLactoseFree;
+  final bool isVegan;
+  final bool isVegetarian;
+}
+```
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | `String` | Unique identifier (e.g., "m1", "m2") |
+| `categories` | `List<Category>` | Associated categories (can be multiple) |
+| `title` | `String` | Meal name |
+| `imageUrl` | `String` | URL to meal image |
+| `ingredients` | `List<String>` | List of ingredients with quantities |
+| `steps` | `List<String>` | Step-by-step cooking instructions |
+| `duration` | `int` | Cooking time in minutes |
+| `quantity` | `int` | Number of servings |
+| `complexity` | `Complexity` | Recipe difficulty level |
+| `affordability` | `Affordability` | Price tier |
+| `isGlutenFree` | `bool` | Dietary restriction flag |
+| `isLactoseFree` | `bool` | Dietary restriction flag |
+| `isVegan` | `bool` | Dietary restriction flag |
+| `isVegetarian` | `bool` | Dietary restriction flag |
+
+### Example Usage
+
+```dart
+// lib/data/dummy_data.dart:60-91
+Meal(
+  id: 'm1',
+  quantity: 3,
+  title: 'Spaghetti with Tomato Sauce',
+  categories: [availableCategories[0]],
+  affordability: Affordability.affordable,
+  complexity: Complexity.simple,
+  imageUrl:
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Spaghetti_Bolognese_mit_Parmesan_oder_Grana_Padano.jpg/800px-Spaghetti_Bolognese_mit_Parmesan_oder_Grana_Padano.jpg',
+  duration: 20,
+  ingredients: [
+    '4 Tomatoes',
+    '1 Tablespoon of Olive Oil',
+    '1 Onion',
+    '250g Spaghetti',
+    'Spices',
+    'Cheese (optional)'
+  ],
+  steps: [
+    'Cut the tomatoes and the onion into small pieces.',
+    'Boil some water - add salt to it once it boils.',
+    'Put the spaghetti into the boiling water - they should be done in about 10 to 12 minutes.',
+    'In the meantime, heaten up some olive oil and add the cut onion.',
+    'After 2 minutes, add the tomato pieces, salt, pepper and your other spices.',
+    'The sauce will be done once the spaghetti are.',
+    'Feel free to add some cheese on top of the finished dish.'
+  ],
+  isGlutenFree: false,
+  isVegan: true,
+  isVegetarian: true,
+  isLactoseFree: true,
+)
+```
+
+## Complexity Enum
+
+Defines recipe difficulty levels:
+
+```dart
+// lib/models/meal.dart:3-7
+enum Complexity {
+  simple,
+  challenging,
+  hard,
+}
+```
+
+### Values
+
+- **simple**: Easy recipes for beginners
+- **challenging**: Intermediate skill required
+- **hard**: Advanced techniques needed
+
+### Usage in UI
+
+```dart
+String getComplexityText(Complexity complexity) {
+  switch (complexity) {
+    case Complexity.simple:
+      return 'Simple';
+    case Complexity.challenging:
+      return 'Challenging';
+    case Complexity.hard:
+      return 'Hard';
+  }
+}
+```
+
+## Affordability Enum
+
+Defines price tiers:
+
+```dart
+// lib/models/meal.dart:9-13
+enum Affordability {
+  affordable,
+  pricey,
+  luxurious,
+}
+```
+
+### Values
+
+- **affordable**: Budget-friendly meals
+- **pricey**: Moderate cost ingredients
+- **luxurious**: Premium/expensive ingredients
+
+### Usage Examples
+
+```dart
+// Display icon based on affordability
+Icon getAffordabilityIcon(Affordability affordability) {
+  return Icon(
+    affordability == Affordability.affordable
+        ? Icons.attach_money
+        : affordability == Affordability.pricey
+            ? Icons.money
+            : Icons.monetization_on,
+  );
+}
+```
+
+## Category Model
+
+Represents meal categories with visual styling:
+
+### Class Definition
+
+```dart
+// lib/models/category.dart:16-25
+class Category {
+  const Category({
+    this.id,
+    required this.title,
+    this.color = Colors.orange,
+  });
+  final String? id;
+  final String title;
+  final Color color;
+}
+```
+
+### Properties
+
+| Property | Type | Description | Default |
+|----------|------|-------------|----------|
+| `id` | `String?` | Optional unique identifier | null |
+| `title` | `String` | Category name | (required) |
+| `color` | `Color` | UI theme color | Colors.orange |
+
+### Example Usage
+
+```dart
+// lib/data/dummy_data.dart:6-57
+const availableCategories = [
+  Category(
+    id: 'c1',
+    title: 'Italian',
+    color: Colors.purple,
+  ),
+  Category(
+    id: 'c2',
+    title: 'Quick & Easy',
+    color: Colors.red,
+  ),
+  Category(
+    id: 'c3',
+    title: 'Hamburgers',
+    color: Colors.orange,
+  ),
+  Category(
+    id: 'c4',
+    title: 'German',
+    color: Colors.amber,
+  ),
+  Category(
+    id: 'c5',
+    title: 'Light & Lovely',
+    color: Colors.blue,
+  ),
+  Category(
+    id: 'c6',
+    title: 'Exotic',
+    color: Colors.green,
+  ),
+  Category(
+    id: 'c7',
+    title: 'Breakfast',
+    color: Colors.lightBlue,
+  ),
+  Category(
+    id: 'c8',
+    title: 'Asian',
+    color: Colors.lightGreen,
+  ),
+  Category(
+    id: 'c9',
+    title: 'French',
+    color: Colors.pink,
+  ),
+  Category(
+    id: 'c10',
+    title: 'Summer',
+    color: Colors.teal,
+  ),
+];
+```
+
+## Categories Enum
+
+For shopping list categorization:
+
+```dart
+// lib/models/category.dart:3-14
+enum Categories {
+  vegetables,
+  fruit,
+  meat,
+  dairy,
+  carbs,
+  sweets,
+  spices,
+  convenience,
+  hygiene,
+  other
+}
+```
+
+**Purpose**: Used in the shopping list feature to organize grocery items by type.
+
+## Data Relationships
+
+### One-to-Many: Category to Meals
+
+A meal can belong to multiple categories:
+
+```dart
+// Example: Salad belongs to 3 categories
+Meal(
+  id: 'm5',
+  categories: [
+    availableCategories[1],  // Quick & Easy
+    availableCategories[4],  // Light & Lovely
+    availableCategories[9]   // Summer
+  ],
+  title: 'Salad with Smoked Salmon',
+  // ...
+)
+```
+
+### Filtering by Category
+
+```dart
+// Get all meals in a category
+List<Meal> getMealsForCategory(Category category, List<Meal> meals) {
+  return meals.where((meal) => meal.categories.contains(category)).toList();
+}
+```
+
+## Design Patterns
+
+### Immutability
+
+All models are immutable:
+- `const` constructors
+- `final` fields only
+- No setters or mutable methods
+
+**Benefits:**
+- Thread-safe
+- Predictable state
+- Can be used as map keys
+- Compiler optimizations
+
+### Value Objects
+
+Models represent values, not entities:
+- Compared by value, not reference
+- Two meals with same properties are equal
+- No lifecycle or behavior
+
+### Type Safety with Enums
+
+Enums prevent invalid values:
+
+```dart
+// Compile-time error
+Meal(
+  complexity: "easy",  // ❌ Error: String not assignable to Complexity
+);
+
+// Correct
+Meal(
+  complexity: Complexity.simple,  // ✅ Type-safe
+);
+```
+
+## Data Validation
+
+### Required Fields
+
+All critical fields use `required` keyword:
+
+```dart
+const Meal({
+  required this.id,        // Must be provided
+  required this.title,     // Cannot be null
+  required this.categories, // No default value
+  // ...
+});
+```
+
+### Default Values
+
+Optional fields can have defaults:
+
+```dart
+const Category({
+  this.id,                      // Optional, defaults to null
+  required this.title,
+  this.color = Colors.orange,   // Default color
+});
+```
+
+## Data Access Patterns
+
+### Static Data Source
+
+Meals and categories are stored as constants:
+
+```dart
+// lib/data/dummy_data.dart:6
+const availableCategories = [...];
+
+// lib/data/dummy_data.dart:59
+final dummyMeals = [...];
+```
+
+Provided through a simple provider:
+
+```dart
+// lib/providers/meals_provider.dart:4-6
+final mealsProvider = Provider((ref) {
+  return dummyMeals;
+});
+```
+
+### Filtering Patterns
+
+**By dietary restrictions:**
+```dart
+final veganMeals = meals.where((meal) => meal.isVegan).toList();
+```
+
+**By complexity:**
+```dart
+final simpleMeals = meals
+    .where((meal) => meal.complexity == Complexity.simple)
+    .toList();
+```
+
+**By duration:**
+```dart
+final quickMeals = meals.where((meal) => meal.duration <= 30).toList();
+```
+
+**Multiple filters (implemented in filteredMealsProvider):**
+```dart
+final filteredMeals = meals.where((meal) {
+  if (filters[Filter.glutenFree]! && !meal.isGlutenFree) return false;
+  if (filters[Filter.lactoseFree]! && !meal.isLactoseFree) return false;
+  if (filters[Filter.vegeterian]! && !meal.isVegetarian) return false;
+  if (filters[Filter.vegan]! && !meal.isVegan) return false;
+  return true;
+}).toList();
+```
+
+## Best Practices
+
+### 1. Use Const Constructors
+
+```dart
+// Good: Const constructor enables compile-time constants
+const Meal({
+  required this.id,
+  // ...
+});
+
+// Benefit: Can create const instances
+const meal = Meal(id: 'm1', /* ... */);
+```
+
+### 2. Make All Fields Final
+
+```dart
+final String id;           // Cannot be reassigned
+final List<String> steps;  // Reference is final, but list is mutable
+```
+
+### 3. Use Enums for Fixed Sets
+
+```dart
+// Good: Type-safe, autocomplete support
+enum Complexity { simple, challenging, hard }
+
+// Bad: Error-prone, no type safety
+final String complexity = "simple";
+```
+
+### 4. Document Model Purpose
+
+```dart
+/// Represents a recipe with ingredients, steps, and dietary information.
+/// 
+/// Meals can belong to multiple categories and include various dietary
+/// restriction flags for filtering purposes.
+class Meal {
+  // ...
+}
+```
+
+## Future Extensions
+
+Potential model enhancements:
+
+1. **Add methods:**
+   ```dart
+   bool matchesFilter(Filter filter) {
+     switch (filter) {
+       case Filter.glutenFree:
+         return isGlutenFree;
+       // ...
+     }
+   }
+   ```
+
+2. **Add computed properties:**
+   ```dart
+   bool get isQuickMeal => duration <= 30;
+   bool get isDietFriendly => isVegan || isVegetarian;
+   ```
+
+3. **JSON serialization:**
+   ```dart
+   factory Meal.fromJson(Map<String, dynamic> json) { /* ... */ }
+   Map<String, dynamic> toJson() { /* ... */ }
+   ```
+
+4. **Equality and hashCode:**
+   ```dart
+   @override
+   bool operator ==(Object other) { /* ... */ }
+   
+   @override
+   int get hashCode { /* ... */ }
+   ```
+
+## Next Steps
+
+- [Providers](/architecture/providers) - How models are provided to the app
+- [State Management](/architecture/state-management) - Managing model collections

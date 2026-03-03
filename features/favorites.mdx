@@ -1,0 +1,428 @@
+---
+title: 'Favorites Management'
+description: 'Save and manage favorite meals with persistent state using Riverpod'
+icon: 'star'
+---
+
+## Overview
+
+The Favorites feature allows users to mark meals they love and access them quickly through a dedicated tab. It uses Riverpod state management to maintain a persistent list of favorite meals throughout the app session, with instant toggle functionality and user feedback.
+
+### User Benefits
+
+- Quick access to favorite meals via bottom navigation tab
+- One-tap toggle to add or remove favorites
+- Instant visual feedback with animated icon
+- Snackbar confirmation messages
+- Persistent favorites across app navigation
+
+## How It Works
+
+### User Flow
+
+<Steps>
+  <Step title="Browse Meals">
+    User navigates to any meal detail screen from categories or existing favorites
+  </Step>
+  
+  <Step title="Toggle Favorite">
+    User taps the star icon in the AppBar to add/remove meal from favorites
+  </Step>
+  
+  <Step title="Visual Feedback">
+    - Star icon animates between outlined and filled states
+    - Snackbar appears showing "Meal Added" or "Meal Removed"
+  </Step>
+  
+  <Step title="Access Favorites">
+    User taps "Favorites" tab in bottom navigation to view all favorited meals
+  </Step>
+  
+  <Step title="View List">
+    Favorites display in the same meal list format as category views
+  </Step>
+</Steps>
+
+<Note>
+  Favorites persist during the app session but are not saved to local storage in the current implementation. Consider adding persistence for production apps.
+</Note>
+
+## State Management
+
+### FavoriteMealsNotifier
+
+The core state management is handled by a `StateNotifier` that manages a list of favorite meals:
+
+<Tabs>
+  <Tab title="Notifier Class">
+    ```dart
+    // ~/workspace/source/lib/providers/favorite_meals_provider.dart:4-17
+    class FavoriteMealsNotifier extends StateNotifier<List<Meal>> {
+      FavoriteMealsNotifier() : super([]);
+
+      bool toggleMealFavoriteStatus(Meal meal) {
+        final isExisting = state.contains(meal);
+        if (isExisting) {
+          state = state.where((m) => m.id != meal.id).toList();
+          return false;
+        } else {
+          state = [...state, meal];
+          return true;
+        }
+      }
+    }
+    ```
+    
+    **How it works:**
+    - Initializes with empty list
+    - `toggleMealFavoriteStatus` checks if meal exists
+    - Returns `true` if added, `false` if removed
+    - Creates new state list (immutable pattern)
+  </Tab>
+  
+  <Tab title="Provider Definition">
+    ```dart
+    // ~/workspace/source/lib/providers/favorite_meals_provider.dart:19-22
+    final favoriteMealsProvider =
+        StateNotifierProvider<FavoriteMealsNotifier, List<Meal>>((ref) {
+      return FavoriteMealsNotifier();
+    });
+    ```
+    
+    <Tip>
+      `StateNotifierProvider` is perfect for this use case as it manages a mutable state that can be updated through methods.
+    </Tip>
+  </Tab>
+</Tabs>
+
+### Why Riverpod?
+
+<AccordionGroup>
+  <Accordion title="Benefits Over setState">
+    - **Global State**: Accessible from any widget without prop drilling
+    - **Type Safety**: Compile-time checks prevent errors
+    - **Testability**: Easy to mock and test in isolation
+    - **Performance**: Only rebuilds widgets watching the provider
+  </Accordion>
+  
+  <Accordion title="StateNotifier Pattern">
+    - **Immutability**: State changes create new lists (prevents bugs)
+    - **Predictability**: Clear methods for state updates
+    - **Debugging**: Easy to track state changes
+    - **Separation**: Business logic separated from UI
+  </Accordion>
+</AccordionGroup>
+
+## UI Implementation
+
+### Meal Details Screen Integration
+
+The favorite toggle button appears in the meal detail screen's AppBar:
+
+<Tabs>
+  <Tab title="AppBar Button">
+    ```dart
+    // ~/workspace/source/lib/screens/meal_details.dart:19-52
+    appBar: AppBar(
+      title: Text(meal.title),
+      actions: [
+        IconButton(
+          onPressed: () {
+            final wasAdded = ref
+                .read(favoriteMealsProvider.notifier)
+                .toggleMealFavoriteStatus(meal);
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(wasAdded ? "Meal Added" : "Meal Removed"),
+              ),
+            );
+          },
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            transitionBuilder: (child, animation) {
+              return SizeTransition(
+                sizeFactor: Tween(begin: 0.0, end: 1.0).animate(animation),
+                child: child,
+              );
+            },
+            child: Icon(
+              isFavorite ? Icons.star : Icons.star_border,
+              key: ValueKey(isFavorite),
+            ),
+          ),
+        ),
+      ],
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Watching State">
+    ```dart
+    // ~/workspace/source/lib/screens/meal_details.dart:6-17
+    class MealDetailsScreen extends ConsumerWidget {
+      const MealDetailsScreen({
+        super.key,
+        required this.meal,
+      });
+
+      final Meal meal;
+
+      @override
+      Widget build(BuildContext context, WidgetRef ref) {
+        final favoriteMeals = ref.watch(favoriteMealsProvider);
+        final isFavorite = favoriteMeals.contains(meal);
+    ```
+    
+    <Note>
+      `ConsumerWidget` provides access to `ref` for watching providers. Use `ref.watch()` for reading state, `ref.read()` for actions.
+    </Note>
+  </Tab>
+</Tabs>
+
+### Animation Details
+
+The star icon uses `AnimatedSwitcher` for smooth transitions:
+
+<Accordion title="AnimatedSwitcher Configuration">
+  ```dart
+  AnimatedSwitcher(
+    duration: const Duration(milliseconds: 400),
+    transitionBuilder: (child, animation) {
+      return SizeTransition(
+        sizeFactor: Tween(begin: 0.0, end: 1.0).animate(animation),
+        child: child,
+      );
+    },
+    child: Icon(
+      isFavorite ? Icons.star : Icons.star_border,
+      key: ValueKey(isFavorite),
+    ),
+  )
+  ```
+  
+  **Key Points:**
+  - 400ms duration for smooth, noticeable animation
+  - `SizeTransition` scales icon from 0% to 100%
+  - `ValueKey(isFavorite)` tells AnimatedSwitcher when child changes
+  - Alternates between `Icons.star` (filled) and `Icons.star_border` (outlined)
+</Accordion>
+
+### Snackbar Feedback
+
+```dart
+// ~/workspace/source/lib/screens/meal_details.dart:27-32
+ScaffoldMessenger.of(context).clearSnackBars();
+ScaffoldMessenger.of(context).showSnackBar(
+  SnackBar(
+    content: Text(wasAdded ? "Meal Added" : "Meal Removed"),
+  ),
+);
+```
+
+<Warning>
+  Always call `clearSnackBars()` before showing a new snackbar to prevent stacking messages when user rapidly toggles favorites.
+</Warning>
+
+## Favorites Tab Display
+
+The Favorites tab reuses the `MealsScreen` widget to display favorited meals:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:62-68
+if (_selectedScreenIndex == 1) {
+  final favoriteMeals = ref.watch(favoriteMealsProvider);
+  activeScreen = MealsScreen(
+    meals: favoriteMeals,
+  );
+  activePageTitle = 'Your Favorites';
+}
+```
+
+### Bottom Navigation Bar
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:76-89
+bottomNavigationBar: BottomNavigationBar(
+  onTap: _selectPage,
+  currentIndex: _selectedScreenIndex,
+  items: const [
+    BottomNavigationBarItem(
+      icon: Icon(Icons.set_meal),
+      label: "Categories",
+    ),
+    BottomNavigationBarItem(
+      icon: Icon(Icons.star),
+      label: "Favorites",
+    )
+  ],
+)
+```
+
+<Tip>
+  The star icon in the navigation bar provides visual consistency with the favorite toggle button in meal details.
+</Tip>
+
+## Data Flow Diagram
+
+```mermaid
+graph TD
+    A[User taps star icon] --> B[toggleMealFavoriteStatus called]
+    B --> C{Meal exists in favorites?}
+    C -->|Yes| D[Remove from state]
+    C -->|No| E[Add to state]
+    D --> F[Return false]
+    E --> G[Return true]
+    F --> H[Show 'Meal Removed' snackbar]
+    G --> I[Show 'Meal Added' snackbar]
+    H --> J[UI rebuilds with outline star]
+    I --> K[UI rebuilds with filled star]
+    K --> L[Favorites tab updates]
+    J --> L
+```
+
+## Implementation Patterns
+
+### Reading vs Watching Providers
+
+<CodeGroup>
+  ```dart Watching State (UI updates)
+  // Rebuilds widget when favorites change
+  final favoriteMeals = ref.watch(favoriteMealsProvider);
+  final isFavorite = favoriteMeals.contains(meal);
+  ```
+  
+  ```dart Reading State (Actions)
+  // Doesn't cause rebuilds, used for mutations
+  final wasAdded = ref
+      .read(favoriteMealsProvider.notifier)
+      .toggleMealFavoriteStatus(meal);
+  ```
+</CodeGroup>
+
+<Note>
+  Use `ref.watch()` in build methods for reactive UI. Use `ref.read()` in event handlers for actions that modify state.
+</Note>
+
+### Immutable State Updates
+
+The favorites provider follows immutable state pattern:
+
+<Tabs>
+  <Tab title="Adding Favorite">
+    ```dart
+    // Creates new list with added meal
+    state = [...state, meal];
+    ```
+    
+    Using spread operator creates a new list instance, ensuring proper change detection.
+  </Tab>
+  
+  <Tab title="Removing Favorite">
+    ```dart
+    // Creates new list without the meal
+    state = state.where((m) => m.id != meal.id).toList();
+    ```
+    
+    `where()` filters out the meal and `toList()` creates a new list instance.
+  </Tab>
+</Tabs>
+
+<Warning>
+  Never mutate state directly (e.g., `state.add(meal)`). Always create new collections to trigger proper rebuilds.
+</Warning>
+
+## Empty State Handling
+
+When no favorites exist, the `MealsScreen` shows its empty state:
+
+```dart
+// ~/workspace/source/lib/screens/meals.dart:27-46
+Widget content = Center(
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        "Oops! Nothing selected",
+        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        "Try Selecting a different Category",
+        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      )
+    ],
+  ),
+);
+```
+
+## Testing Considerations
+
+<AccordionGroup>
+  <Accordion title="Provider Override for Testing">
+    ```dart
+    // Example test setup
+    final container = ProviderContainer(
+      overrides: [
+        favoriteMealsProvider.overrideWith((ref) => FavoriteMealsNotifier()),
+      ],
+    );
+    ```
+  </Accordion>
+  
+  <Accordion title="Testing Toggle Logic">
+    ```dart
+    test('toggleMealFavoriteStatus adds new meal', () {
+      final notifier = FavoriteMealsNotifier();
+      final meal = testMeal;
+      
+      final wasAdded = notifier.toggleMealFavoriteStatus(meal);
+      
+      expect(wasAdded, true);
+      expect(notifier.state, contains(meal));
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Future Enhancements
+
+<CardGroup cols={2}>
+  <Card title="Persistent Storage" icon="database">
+    Save favorites to local storage (SharedPreferences, Hive, etc.) for persistence across app restarts
+  </Card>
+  <Card title="Backend Sync" icon="cloud">
+    Sync favorites with backend service for cross-device access
+  </Card>
+  <Card title="Favorite Categories" icon="folder-heart">
+    Allow users to organize favorites into custom categories or collections
+  </Card>
+  <Card title="Favorite Stats" icon="chart-bar">
+    Show analytics about favorited meals (most common category, average cooking time, etc.)
+  </Card>
+</CardGroup>
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Meals List" icon="list" href="/features/meals">
+    Reused component for displaying favorites
+  </Card>
+  <Card title="Meal Details" icon="circle-info">
+    Where users toggle favorite status
+  </Card>
+  <Card title="State Management" icon="diagram-project" href="/architecture/state-management">
+    Learn more about Riverpod patterns
+  </Card>
+</CardGroup>
+
+## Key Files
+
+- **Provider**: `~/workspace/source/lib/providers/favorite_meals_provider.dart:4-22`
+- **Toggle Implementation**: `~/workspace/source/lib/screens/meal_details.dart:22-51`
+- **Tab Display**: `~/workspace/source/lib/screens/tabs.dart:62-68`
+- **Navigation**: `~/workspace/source/lib/screens/tabs.dart:84-87`

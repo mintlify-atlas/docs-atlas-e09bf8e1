@@ -1,0 +1,647 @@
+---
+title: 'Shopping List'
+description: 'Manage grocery items with category-based organization and quantity tracking'
+icon: 'cart-shopping'
+---
+
+## Overview
+
+The Shopping List feature allows users to manage grocery items with a simple interface for adding new items, viewing quantities, and organizing by categories. Each item displays with a color-coded category indicator and quantity, making it easy to prepare for grocery shopping.
+
+### User Benefits
+
+- Quick add functionality via AppBar button
+- Category-based organization with visual color coding
+- Quantity tracking for each item
+- Form validation for data integrity
+- Dropdown category selection with color preview
+- Simple, focused interface for shopping prep
+
+## How It Works
+
+### User Flow
+
+<Steps>
+  <Step title="Access Shopping List">
+    User opens the app drawer and taps "Shopping list"
+  </Step>
+  
+  <Step title="View Current Items">
+    List displays all grocery items with:
+    - Color-coded category square
+    - Item name
+    - Quantity
+  </Step>
+  
+  <Step title="Add New Item">
+    User taps the "+" icon in AppBar
+    Opens form for new item entry
+  </Step>
+  
+  <Step title="Fill Form">
+    User enters:
+    - Item name (2-50 characters)
+    - Quantity (positive number)
+    - Category (dropdown selection)
+  </Step>
+  
+  <Step title="Submit or Reset">
+    User can:
+    - Tap "Add Item" to save
+    - Tap "Reset" to clear form
+    - Use back button to cancel
+  </Step>
+</Steps>
+
+<Note>
+  The current implementation uses dummy data for display. In production, you'd integrate with a state management solution or backend for persistent storage.
+</Note>
+
+## Screen Structure
+
+### Shopping List Screen
+
+The main screen is a simple scaffold with add functionality:
+
+```dart
+// ~/workspace/source/lib/screens/shopping_list.dart:5-34
+class ShoppingList extends StatefulWidget {
+  const ShoppingList({super.key});
+
+  @override
+  State<ShoppingList> createState() => _ShoppingListState();
+}
+
+class _ShoppingListState extends State<ShoppingList> {
+  void _addNewItem() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => const NewItemScreen(),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Shopping list"),
+        actions: [
+          IconButton(
+            onPressed: _addNewItem,
+            icon: const Icon(Icons.add),
+          )
+        ],
+      ),
+      body: const GroceryList(),
+    );
+  }
+}
+```
+
+<Tip>
+  The screen delegates rendering to the `GroceryList` widget, following separation of concerns. The screen handles navigation, while the widget handles display.
+</Tip>
+
+### Grocery List Widget
+
+Displays items in a simple `ListView`:
+
+```dart
+// ~/workspace/source/lib/widgets/grocery_list.dart:4-24
+class GroceryList extends StatelessWidget {
+  const GroceryList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: dummyMeals.length,
+      itemBuilder: (ctx, index) => ListTile(
+        title: Text(dummyMeals[index].title),
+        leading: Container(
+          width: 24,
+          height: 24,
+          color: dummyMeals[index].categories[0].color,
+        ),
+        trailing: Text(
+          dummyMeals[index].quantity.toString(),
+        ),
+      ),
+    );
+  }
+}
+```
+
+<Warning>
+  This implementation displays meal data as placeholder. For production, create a separate `GroceryItem` model and manage state with Riverpod or similar.
+</Warning>
+
+## Add Item Form
+
+### New Item Screen
+
+Wraps the form widget in a screen:
+
+```dart
+// ~/workspace/source/lib/screens/new_item.dart:4-11
+class NewItemScreen extends StatelessWidget {
+  const NewItemScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const NewItem();
+  }
+}
+```
+
+### New Item Form Widget
+
+Comprehensive form with validation:
+
+<Tabs>
+  <Tab title="State Management">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:4-15
+    class NewItem extends StatefulWidget {
+      const NewItem({super.key});
+
+      @override
+      State<NewItem> createState() => _NewItemState();
+    }
+
+    class _NewItemState extends State<NewItem> {
+      final _formKey = GlobalKey<FormState>();
+      var _enteredName = '';
+      var _enteredQuantity = 1;
+      var _enteredCategory = availableCategories[0];
+    ```
+    
+    **State Variables:**
+    - `_formKey`: For form validation control
+    - `_enteredName`: Stores item name
+    - `_enteredQuantity`: Stores quantity (default 1)
+    - `_enteredCategory`: Stores selected category
+  </Tab>
+  
+  <Tab title="Save Handler">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:16-20
+    void _saveItem() {
+      if (_formKey.currentState!.validate()) {
+        _formKey.currentState!.save();
+      }
+    }
+    ```
+    
+    <Note>
+      Current implementation validates and saves but doesn't persist or add to list. You'd typically navigate back with the new item or call a provider method here.
+    </Note>
+  </Tab>
+  
+  <Tab title="Scaffold Structure">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:24-31
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Add a new item"),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Form(
+          key: _formKey,
+    ```
+  </Tab>
+</Tabs>
+
+### Form Fields
+
+<Tabs>
+  <Tab title="Name Field">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:34-52
+    TextFormField(
+      maxLength: 50,
+      style: const TextStyle(color: Colors.white),
+      decoration: const InputDecoration(
+        label: Text("Name"),
+      ),
+      validator: (value) {
+        if (value == null ||
+            value.isEmpty ||
+            value.trim().length < 2 ||
+            value.trim().length > 50) {
+          return "Value Must be within 2 and 50 characters";
+        }
+        return null;
+      },
+      onSaved: (value) {
+        _enteredName = value!;
+      },
+    )
+    ```
+    
+    **Validation Rules:**
+    - Cannot be null or empty
+    - Minimum 2 characters (after trimming)
+    - Maximum 50 characters
+    - Shows error message if invalid
+  </Tab>
+  
+  <Tab title="Quantity Field">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:57-76
+    TextFormField(
+      decoration: const InputDecoration(
+        label: Text("Quantity"),
+      ),
+      keyboardType: TextInputType.number,
+      style: const TextStyle(color: Colors.white),
+      initialValue: _enteredQuantity.toString(),
+      validator: (value) {
+        if (value == null ||
+            value.isEmpty ||
+            int.tryParse(value) == null ||
+            int.tryParse(value)! <= 0) {
+          return "Must be a valid positive number";
+        }
+        return null;
+      },
+      onSaved: (value) {
+        _enteredQuantity = int.parse(value!);
+      },
+    )
+    ```
+    
+    **Validation Rules:**
+    - Cannot be null or empty
+    - Must parse as integer
+    - Must be positive (> 0)
+    - Shows numeric keyboard on mobile
+  </Tab>
+  
+  <Tab title="Category Dropdown">
+    ```dart
+    // ~/workspace/source/lib/widgets/new_item.dart:82-116
+    DropdownButtonFormField(
+      value: _enteredCategory,
+      items: [
+        for (final meal in availableCategories)
+          DropdownMenuItem(
+            value: meal,
+            child: Row(
+              children: [
+                Container(
+                  width: 16,
+                  height: 16,
+                  color: meal.color,
+                ),
+                const SizedBox(
+                  width: 6,
+                ),
+                Text(meal.title,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium!
+                        .copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface,
+                        ))
+              ],
+            ),
+          )
+      ],
+      onChanged: (value) {
+        setState(() {
+          _enteredCategory = value!;
+        });
+      },
+    )
+    ```
+    
+    **Features:**
+    - Dropdown with all available categories
+    - Shows color square next to category name
+    - Updates state on selection
+    - Visual preview helps user choose correct category
+  </Tab>
+</Tabs>
+
+### Form Actions
+
+```dart
+// ~/workspace/source/lib/widgets/new_item.dart:123-134
+Row(
+  mainAxisAlignment: MainAxisAlignment.end,
+  children: [
+    TextButton(
+        onPressed: () {
+          _formKey.currentState!.reset();
+        },
+        child: const Text("Reset")),
+    const SizedBox(width: 8),
+    ElevatedButton(
+        onPressed: _saveItem, child: const Text("Add Item"))
+  ],
+)
+```
+
+<Accordion title="Button Behaviors">
+  **Reset Button:**
+  - Clears all form fields
+  - Returns to initial state
+  - Useful if user makes mistakes
+  
+  **Add Item Button:**
+  - Triggers validation
+  - Calls `onSaved` for each field if valid
+  - Would typically add item to list/backend
+  
+  **Back Button (implicit):**
+  - AppBar back button cancels operation
+  - Returns to shopping list without saving
+</Accordion>
+
+## Category Model
+
+Categories support the shopping list organization:
+
+<Tabs>
+  <Tab title="Enum Definition">
+    ```dart
+    // ~/workspace/source/lib/models/category.dart:3-14
+    enum Categories {
+      vegetables,
+      fruit,
+      meat,
+      dairy,
+      carbs,
+      sweets,
+      spices,
+      convenience,
+      hygiene,
+      other
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Category Class">
+    ```dart
+    // ~/workspace/source/lib/models/category.dart:16-25
+    class Category {
+      const Category({
+        this.id,
+        required this.title,
+        this.color = Colors.orange,
+      });
+      final String? id;
+      final String title;
+      final Color color;
+    }
+    ```
+    
+    <Tip>
+      The `color` parameter defaults to orange, ensuring all categories have a visual identifier even without explicit color assignment.
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Form Layout
+
+The form uses a `Row` for quantity and category fields:
+
+```dart
+// ~/workspace/source/lib/widgets/new_item.dart:53-118
+Row(
+  crossAxisAlignment: CrossAxisAlignment.end,
+  children: [
+    Expanded(
+      child: TextFormField(...), // Quantity
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+      child: DropdownButtonFormField(...), // Category
+    ),
+  ],
+)
+```
+
+<Note>
+  Both fields use `Expanded` to share available width equally. The `crossAxisAlignment.end` aligns fields to bottom, handling different heights gracefully.
+</Note>
+
+## Navigation Integration
+
+Access via main drawer:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:44-50
+else if (identifier == "shopping-list") {
+  await Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => const ShoppingList(),
+    ),
+  );
+}
+```
+
+## Form Validation Deep Dive
+
+<AccordionGroup>
+  <Accordion title="Validation Flow">
+    1. User taps "Add Item" button
+    2. `_formKey.currentState!.validate()` called
+    3. Each field's `validator` function runs
+    4. If any returns non-null string, validation fails
+    5. Error messages display under invalid fields
+    6. If all return null, validation succeeds
+    7. `_formKey.currentState!.save()` called
+    8. Each field's `onSaved` function runs
+    9. State variables updated with values
+  </Accordion>
+  
+  <Accordion title="Why GlobalKey?">
+    `GlobalKey<FormState>` provides access to Form's state:
+    - Can call `validate()` programmatically
+    - Can call `save()` to trigger all `onSaved` callbacks
+    - Can call `reset()` to clear all fields
+    - Maintains state across rebuilds
+  </Accordion>
+  
+  <Accordion title="Trim Validation">
+    Name field uses `value.trim()` for length check:
+    ```dart
+    value.trim().length < 2 || value.trim().length > 50
+    ```
+    
+    This prevents users from bypassing validation with spaces:
+    - "  " (2 spaces) → trimmed to "" → fails min length
+    - "a  " (1 char + spaces) → trimmed to "a" → fails min length
+    - "ab" → trimmed to "ab" → passes
+  </Accordion>
+</AccordionGroup>
+
+## UI/UX Considerations
+
+<CardGroup cols={2}>
+  <Card title="Keyboard Types" icon="keyboard">
+    Quantity field uses `TextInputType.number` for numeric keyboard on mobile devices
+  </Card>
+  <Card title="Initial Values" icon="1">
+    Quantity defaults to 1 for better UX - most items need at least one
+  </Card>
+  <Card title="Color Coding" icon="palette">
+    Category colors in both list and dropdown provide consistent visual language
+  </Card>
+  <Card title="Max Length" icon="ruler">
+    Name field shows character counter (50 max) helping users stay within limits
+  </Card>
+</CardGroup>
+
+## Production Considerations
+
+<Warning>
+  **Current Limitations:**
+  - Uses dummy meal data instead of grocery items
+  - No state persistence (items lost on navigation)
+  - No delete functionality
+  - No edit existing items
+  - No backend integration
+</Warning>
+
+### Recommended Enhancements
+
+<Steps>
+  <Step title="Create GroceryItem Model">
+    ```dart
+    class GroceryItem {
+      final String id;
+      final String name;
+      final int quantity;
+      final Category category;
+    }
+    ```
+  </Step>
+  
+  <Step title="Add Riverpod Provider">
+    ```dart
+    class GroceryListNotifier extends StateNotifier<List<GroceryItem>> {
+      GroceryListNotifier() : super([]);
+      
+      void addItem(GroceryItem item) {
+        state = [...state, item];
+      }
+      
+      void removeItem(String id) {
+        state = state.where((item) => item.id != id).toList();
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Update Form to Return Data">
+    ```dart
+    void _saveItem() {
+      if (_formKey.currentState!.validate()) {
+        _formKey.currentState!.save();
+        Navigator.of(context).pop(
+          GroceryItem(
+            id: DateTime.now().toString(),
+            name: _enteredName,
+            quantity: _enteredQuantity,
+            category: _enteredCategory,
+          ),
+        );
+      }
+    }
+    ```
+  </Step>
+  
+  <Step title="Handle Returned Item">
+    ```dart
+    void _addNewItem() async {
+      final newItem = await Navigator.of(context).push<GroceryItem>(
+        MaterialPageRoute(builder: (ctx) => const NewItemScreen()),
+      );
+      
+      if (newItem != null) {
+        ref.read(groceryListProvider.notifier).addItem(newItem);
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Testing Form Validation
+
+<AccordionGroup>
+  <Accordion title="Name Field Tests">
+    ```dart
+    testWidgets('name validation rejects empty input', (tester) async {
+      // Test empty string
+      // Test single character
+      // Test 51 characters
+      // Test valid 2-50 character string
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Quantity Field Tests">
+    ```dart
+    testWidgets('quantity validation rejects invalid input', (tester) async {
+      // Test empty string
+      // Test zero
+      // Test negative number
+      // Test non-numeric input
+      // Test valid positive integer
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Integration Tests">
+    ```dart
+    testWidgets('form submits when all fields valid', (tester) async {
+      // Fill name field
+      // Fill quantity field
+      // Select category
+      // Tap Add Item button
+      // Verify navigation/state update
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Accessibility
+
+<CardGroup cols={2}>
+  <Card title="Form Labels" icon="tag">
+    All fields have descriptive labels for screen readers
+  </Card>
+  <Card title="Error Messages" icon="circle-exclamation">
+    Clear validation messages explain what's wrong
+  </Card>
+  <Card title="Keyboard Navigation" icon="arrow-pointer">
+    Form fields support tab navigation
+  </Card>
+  <Card title="Color + Text" icon="eye">
+    Categories show both color and text (not color-only)
+  </Card>
+</CardGroup>
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Meal Details" icon="circle-info">
+    Could add "Add to Shopping List" button to add meal ingredients
+  </Card>
+  <Card title="Categories" icon="folder" href="/features/categories">
+    Shares category system for consistent organization
+  </Card>
+</CardGroup>
+
+## Key Files
+
+- **Shopping List Screen**: `~/workspace/source/lib/screens/shopping_list.dart:5-34`
+- **Grocery List Widget**: `~/workspace/source/lib/widgets/grocery_list.dart:4-24`
+- **New Item Screen**: `~/workspace/source/lib/screens/new_item.dart:4-11`
+- **New Item Form**: `~/workspace/source/lib/widgets/new_item.dart:4-142`
+- **Category Model**: `~/workspace/source/lib/models/category.dart:3-25`
+- **Navigation Integration**: `~/workspace/source/lib/screens/tabs.dart:44-50`

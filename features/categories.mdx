@@ -1,0 +1,300 @@
+---
+title: 'Categories Browser'
+description: 'Browse and explore meals organized by category with animated grid view'
+icon: 'grid-2'
+---
+
+## Overview
+
+The Categories feature serves as the main entry point for users to discover meals in the Flutter Meals App. It presents meal categories in an elegant, animated grid layout where each category is visually distinguished by color gradients.
+
+### User Benefits
+
+- Quick visual navigation through meal categories
+- Intuitive browsing experience with color-coded categories
+- Smooth animations enhance user engagement
+- Filter-aware category display shows only available meals
+
+## How It Works
+
+### User Flow
+
+1. User opens the app and lands on the Categories screen
+2. Categories appear with a slide-in animation from bottom to top
+3. User taps on any category card (e.g., "Italian", "Asian", "Quick & Easy")
+4. App navigates to the Meals screen showing filtered meals for that category
+5. Active dietary filters automatically apply to shown categories
+
+<Note>
+  Categories dynamically adjust based on active filters. If no meals match the current filters in a category, users can still select it but will see an empty state message.
+</Note>
+
+## UI Implementation
+
+### Screen Layout
+
+The categories are displayed in a 2-column grid with:
+- **Aspect Ratio**: 3:2 for optimal card proportions
+- **Spacing**: 20px between cards both horizontally and vertically
+- **Padding**: 24px around the entire grid
+- **Animation**: Slide-up entrance with ease-in curve (300ms duration)
+
+### Visual Design
+
+Each category card features:
+- Rounded corners (16px border radius)
+- Gradient background using category's color theme
+- Opacity variation (0.55 to 0.9) for depth
+- Inkwell tap effect with splash animation
+- Category title in large, themed text
+
+## Code Implementation
+
+### Main Screen Component
+
+The `CategoriesScreen` uses Flutter's `StatefulWidget` with animation capabilities:
+
+<Tabs>
+  <Tab title="Screen Structure">
+    ```dart
+    // ~/workspace/source/lib/screens/categories.dart:8-18
+    class CategoriesScreen extends StatefulWidget {
+      const CategoriesScreen({
+        super.key,
+        required this.availableMeals,
+      });
+
+      final List<Meal> availableMeals;
+
+      @override
+      State<CategoriesScreen> createState() => _CategoriesScreenState();
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Animation Setup">
+    ```dart
+    // ~/workspace/source/lib/screens/categories.dart:20-35
+    class _CategoriesScreenState extends State<CategoriesScreen>
+        with SingleTickerProviderStateMixin {
+      late AnimationController _animationController;
+      
+      @override
+      void initState() {
+        super.initState();
+
+        _animationController = AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 300),
+          lowerBound: 0,
+          upperBound: 1,
+        );
+
+        _animationController.forward();
+      }
+    }
+    ```
+    
+    <Tip>
+      The `SingleTickerProviderStateMixin` is required for animations. Remember to dispose the controller in the `dispose()` method to prevent memory leaks.
+    </Tip>
+  </Tab>
+  
+  <Tab title="Category Selection">
+    ```dart
+    // ~/workspace/source/lib/screens/categories.dart:43-56
+    void _selectCategory(BuildContext context, Category category) {
+      final filteredLists = widget.availableMeals
+          .where((m) => m.categories.contains(category))
+          .toList();
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (ctx) => MealsScreen(
+            meals: filteredLists,
+            title: category.title,
+          ),
+        ),
+      );
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Grid Layout">
+    ```dart
+    // ~/workspace/source/lib/screens/categories.dart:62-80
+    GridView(
+      padding: const EdgeInsets.all(24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 3 / 2,
+        crossAxisSpacing: 20,
+        mainAxisSpacing: 20,
+      ),
+      children: [
+        for (final category in availableCategories)
+          CategoryGridItem(
+            category: category,
+            onSelect: () {
+              _selectCategory(context, category);
+            },
+          ),
+      ],
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### Category Grid Item Widget
+
+The individual category cards are rendered by the `CategoryGridItem` widget:
+
+```dart
+// ~/workspace/source/lib/widgets/category_grid_item.dart:12-36
+return InkWell(
+  onTap: onSelect,
+  splashColor: Theme.of(context).primaryColor,
+  borderRadius: BorderRadius.circular(16),
+  child: Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: LinearGradient(
+        colors: [
+          category.color.withOpacity(0.55),
+          category.color.withOpacity(0.9),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    child: Text(
+      category.title,
+      style: Theme.of(context).textTheme.titleLarge!.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+    ),
+  ),
+);
+```
+
+<Accordion title="Animation Details">
+  The screen uses `AnimatedBuilder` with `SlideTransition` for the entrance animation:
+  
+  ```dart
+  // ~/workspace/source/lib/screens/categories.dart:81-92
+  AnimatedBuilder(
+    animation: _animationController,
+    child: GridView(...),
+    builder: (context, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.3),
+        end: const Offset(0, 0),
+      ).animate(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: Curves.easeIn,
+        ),
+      ),
+      child: child,
+    ),
+  )
+  ```
+  
+  **How it works:**
+  - Grid starts at 30% down from its final position (Offset 0, 0.3)
+  - Animates to final position (Offset 0, 0) over 300ms
+  - Uses `Curves.easeIn` for smooth deceleration
+</Accordion>
+
+## Related Components
+
+### Data Models
+
+<CardGroup cols={2}>
+  <Card title="Category Model" icon="folder" href="/architecture/data-models">
+    Defines category structure with id, title, and color properties
+  </Card>
+  <Card title="Meal Model" icon="utensils" href="/architecture/data-models">
+    Contains meal data including category associations
+  </Card>
+</CardGroup>
+
+### State Management
+
+The Categories screen integrates with the app's filtering system:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:55-59
+final availableMeals = ref.watch(filteredMealsProvider);
+
+Widget activeScreen = CategoriesScreen(
+  availableMeals: availableMeals,
+);
+```
+
+The `filteredMealsProvider` automatically applies active dietary filters, ensuring categories only show meals matching user preferences.
+
+<Warning>
+  The `availableMeals` list is filtered at the provider level. Always pass the filtered list to ensure consistency across the app.
+</Warning>
+
+## Navigation Integration
+
+### Bottom Navigation Bar
+
+Categories appear as the first tab in the app's bottom navigation:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:76-83
+bottomNavigationBar: BottomNavigationBar(
+  onTap: _selectPage,
+  currentIndex: _selectedScreenIndex,
+  items: const [
+    BottomNavigationBarItem(
+      icon: Icon(Icons.set_meal),
+      label: "Categories",
+    ),
+    // ...
+  ],
+)
+```
+
+## Performance Considerations
+
+<AccordionGroup>
+  <Accordion title="Animation Cleanup">
+    Always dispose animation controllers to prevent memory leaks:
+    
+    ```dart
+    // ~/workspace/source/lib/screens/categories.dart:37-41
+    @override
+    void dispose() {
+      _animationController.dispose();
+      super.dispose();
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Grid Performance">
+    The grid uses a simple iteration approach instead of `.map()` for better readability:
+    
+    ```dart
+    // Comment from source: "can use .map, but for in is an alternative"
+    for (final category in availableCategories)
+      CategoryGridItem(
+        category: category,
+        onSelect: () {
+          _selectCategory(context, category);
+        },
+      ),
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Key Files
+
+- **Screen**: `~/workspace/source/lib/screens/categories.dart:8-95`
+- **Grid Item Widget**: `~/workspace/source/lib/widgets/category_grid_item.dart:4-38`
+- **Category Model**: `~/workspace/source/lib/models/category.dart:16-25`
+- **Integration**: `~/workspace/source/lib/screens/tabs.dart:57-59`

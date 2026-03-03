@@ -1,0 +1,431 @@
+---
+title: 'Meal Lists'
+description: 'Display filtered meal lists with rich cards showing duration, complexity, and affordability'
+icon: 'list'
+---
+
+## Overview
+
+The Meals screen displays a scrollable list of meal cards, either filtered by category selection or showing favorite meals. Each card presents essential meal information including an image, title, cooking duration, complexity level, and affordability rating.
+
+### User Benefits
+
+- Browse meals in a category or view favorites
+- Quick assessment of meal characteristics at a glance
+- Beautiful image previews with fade-in loading effect
+- Hero animation transitions to detail view
+- Empty state guidance when no meals match criteria
+
+## How It Works
+
+### User Flow
+
+1. User navigates to Meals screen via:
+   - Selecting a category from the Categories grid
+   - Tapping the "Favorites" tab in bottom navigation
+2. Meals appear as scrollable cards with images and metadata
+3. If no meals are available, user sees helpful empty state message
+4. User taps any meal card to view full details
+5. Hero animation smoothly transitions the meal image to detail screen
+
+<Note>
+  The Meals screen is reusable - it displays different meal lists based on context (category filter, favorites, or search results).
+</Note>
+
+## UI Implementation
+
+### Screen Layouts
+
+<Tabs>
+  <Tab title="With AppBar">
+    When accessed from category selection, displays title in AppBar:
+    
+    ```dart
+    // ~/workspace/source/lib/screens/meals.dart:64-69
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title!),
+      ),
+      body: content,
+    );
+    ```
+  </Tab>
+  
+  <Tab title="Without AppBar">
+    When embedded in tabs (like Favorites), returns content directly:
+    
+    ```dart
+    // ~/workspace/source/lib/screens/meals.dart:60-62
+    if (title == null) {
+      return content;
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Empty State">
+    Friendly message when no meals are available:
+    
+    ```dart
+    // ~/workspace/source/lib/screens/meals.dart:27-46
+    Widget content = Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            "Oops! Nothing selected",
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "Try Selecting a different Category",
+            style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+          )
+        ],
+      ),
+    );
+    ```
+  </Tab>
+</Tabs>
+
+### Meal Card Design
+
+Each meal card consists of:
+- **Image**: 200px high, full width with fade-in loading
+- **Title**: Overlaid on bottom with semi-transparent black background
+- **Metadata Row**: Shows duration, complexity, and affordability icons
+- **Card Styling**: 8px margin, 8px border radius, elevation of 2
+
+## Code Implementation
+
+### MealsScreen Component
+
+The screen is implemented as a simple `StatelessWidget`:
+
+```dart
+// ~/workspace/source/lib/screens/meals.dart:6-13
+class MealsScreen extends StatelessWidget {
+  const MealsScreen({
+    super.key,
+    required this.meals,
+    this.title,
+  });
+  final List<Meal> meals;
+  final String? title;
+}
+```
+
+<Tip>
+  The optional `title` parameter makes this widget flexible - it can be used with or without an AppBar depending on context.
+</Tip>
+
+### List Builder Implementation
+
+```dart
+// ~/workspace/source/lib/screens/meals.dart:48-58
+if (meals.isNotEmpty) {
+  content = ListView.builder(
+    itemCount: meals.length,
+    itemBuilder: (ctx, index) => MealItem(
+      meal: meals[index],
+      onSelectMeal: (meal) {
+        selectMeal(context, meal);
+      },
+    ),
+  );
+}
+```
+
+### Navigation to Detail Screen
+
+```dart
+// ~/workspace/source/lib/screens/meals.dart:15-23
+void selectMeal(BuildContext context, Meal meal) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => MealDetailsScreen(
+        meal: meal,
+      ),
+    ),
+  );
+}
+```
+
+## Meal Item Widget
+
+The `MealItem` widget renders individual meal cards with rich information:
+
+<Tabs>
+  <Tab title="Card Structure">
+    ```dart
+    // ~/workspace/source/lib/widgets/meal_item.dart:23-29
+    return Card(
+      margin: const EdgeInsets.all(8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.hardEdge,
+      elevation: 2,
+      child: InkWell(...)
+    );
+    ```
+  </Tab>
+  
+  <Tab title="Hero Image">
+    ```dart
+    // ~/workspace/source/lib/widgets/meal_item.dart:36-45
+    Hero(
+      tag: meal.id,
+      child: FadeInImage(
+        placeholder: MemoryImage(kTransparentImage),
+        image: NetworkImage(meal.imageUrl),
+        fit: BoxFit.cover,
+        height: 200,
+        width: double.infinity,
+      ),
+    )
+    ```
+    
+    <Note>
+      Hero animation uses meal ID as tag for seamless transition to detail screen. Requires `transparent_image` package for placeholder.
+    </Note>
+  </Tab>
+  
+  <Tab title="Overlay Content">
+    ```dart
+    // ~/workspace/source/lib/widgets/meal_item.dart:46-86
+    Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      child: Container(
+        color: Colors.black54,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 44),
+        child: Column(
+          children: [
+            Text(
+              meal.title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              softWrap: true,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                MealItemTrait(
+                  icon: Icons.schedule,
+                  label: '${meal.duration} min',
+                ),
+                const SizedBox(width: 12),
+                MealItemTrait(
+                    icon: Icons.work, label: '$complexityText min'),
+                const SizedBox(width: 12),
+                MealItemTrait(
+                    icon: Icons.attach_money, label: affordabilityText),
+              ],
+            )
+          ],
+        ),
+      ),
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Text Formatters">
+    ```dart
+    // ~/workspace/source/lib/widgets/meal_item.dart:11-19
+    String get complexityText {
+      return meal.complexity.name[0].toUpperCase() +
+          meal.complexity.name.substring(1);
+    }
+
+    String get affordabilityText {
+      return meal.affordability.name[0].toUpperCase() +
+          meal.affordability.name.substring(1);
+    }
+    ```
+    
+    <Tip>
+      These getter methods capitalize enum values for better display (e.g., "simple" becomes "Simple").
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Meal Data Model
+
+The `Meal` model contains comprehensive meal information:
+
+<Accordion title="Meal Model Structure">
+  ```dart
+  // ~/workspace/source/lib/models/meal.dart:15-47
+  class Meal {
+    const Meal({
+      required this.id,
+      required this.categories,
+      required this.title,
+      required this.imageUrl,
+      required this.ingredients,
+      required this.steps,
+      required this.duration,
+      required this.complexity,
+      required this.affordability,
+      required this.isGlutenFree,
+      required this.isLactoseFree,
+      required this.isVegan,
+      required this.isVegetarian,
+      required this.quantity,
+    });
+
+    final String id;
+    final List<Category> categories;
+    final String title;
+    final String imageUrl;
+    final List<String> ingredients;
+    final List<String> steps;
+    final int duration;
+    final int quantity;
+    final Complexity complexity;
+    final Affordability affordability;
+    final bool isGlutenFree;
+    final bool isLactoseFree;
+    final bool isVegan;
+    final bool isVegetarian;
+  }
+  ```
+</Accordion>
+
+### Enums
+
+<CodeGroup>
+  ```dart Complexity
+  // ~/workspace/source/lib/models/meal.dart:3-7
+  enum Complexity {
+    simple,
+    challenging,
+    hard,
+  }
+  ```
+  
+  ```dart Affordability
+  // ~/workspace/source/lib/models/meal.dart:9-13
+  enum Affordability {
+    affordable,
+    pricey,
+    luxurious,
+  }
+  ```
+</CodeGroup>
+
+## Integration Examples
+
+### Category-Based Display
+
+```dart
+// ~/workspace/source/lib/screens/categories.dart:43-56
+void _selectCategory(BuildContext context, Category category) {
+  final filteredLists = widget.availableMeals
+      .where((m) => m.categories.contains(category))
+      .toList();
+
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => MealsScreen(
+        meals: filteredLists,
+        title: category.title,
+      ),
+    ),
+  );
+}
+```
+
+### Favorites Display
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:62-68
+if (_selectedScreenIndex == 1) {
+  final favoriteMeals = ref.watch(favoriteMealsProvider);
+  activeScreen = MealsScreen(
+    meals: favoriteMeals,
+  );
+  activePageTitle = 'Your Favorites';
+}
+```
+
+<Warning>
+  When displaying favorites, no `title` parameter is passed, so the screen returns content without an AppBar (embedded in TabsScreen's scaffold).
+</Warning>
+
+## UI Components
+
+### MealItemTrait Widget
+
+Displays individual traits (duration, complexity, affordability) with icons:
+
+```dart
+// Used in ~/workspace/source/lib/widgets/meal_item.dart:71-80
+MealItemTrait(
+  icon: Icons.schedule,
+  label: '${meal.duration} min',
+),
+```
+
+This reusable component shows an icon with a text label, maintaining consistent spacing and styling across all meal metadata.
+
+## Performance Optimizations
+
+<AccordionGroup>
+  <Accordion title="ListView.builder">
+    Uses lazy loading to efficiently render large meal lists:
+    - Only builds visible items
+    - Recycles widgets as user scrolls
+    - Minimal memory footprint
+  </Accordion>
+  
+  <Accordion title="FadeInImage">
+    Provides smooth loading experience:
+    - Shows transparent placeholder immediately
+    - Fades in actual image once loaded
+    - Prevents layout shifts
+  </Accordion>
+  
+  <Accordion title="Hero Animation">
+    Shared element transition between screens:
+    - Uses meal ID as unique tag
+    - Automatically animates image position and size
+    - Creates polished, native-feeling navigation
+  </Accordion>
+</AccordionGroup>
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Categories" icon="grid-2" href="/features/categories">
+    Source of category-filtered meal lists
+  </Card>
+  <Card title="Favorites" icon="star" href="/features/favorites">
+    Uses MealsScreen to display favorited meals
+  </Card>
+  <Card title="Filters" icon="filter" href="/features/filters">
+    Dietary filters affect which meals appear
+  </Card>
+  <Card title="Meal Details" icon="circle-info">
+    Destination when user taps meal card
+  </Card>
+</CardGroup>
+
+## Key Files
+
+- **Screen**: `~/workspace/source/lib/screens/meals.dart:6-71`
+- **Meal Card Widget**: `~/workspace/source/lib/widgets/meal_item.dart:6-93`
+- **Meal Model**: `~/workspace/source/lib/models/meal.dart:15-47`
+- **Category Integration**: `~/workspace/source/lib/screens/categories.dart:43-56`
+- **Favorites Integration**: `~/workspace/source/lib/screens/tabs.dart:62-68`

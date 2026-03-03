@@ -1,0 +1,401 @@
+---
+title: "State Management"
+description: "Riverpod state management approach and patterns in the Meals App"
+---
+
+## Riverpod State Management
+
+The Flutter Meals App uses **Riverpod** as its state management solution, providing a reactive, type-safe, and testable approach to managing application state.
+
+## Provider Setup
+
+### ProviderScope
+
+All Riverpod apps start by wrapping the root widget in a `ProviderScope`:
+
+```dart
+// lib/main.dart:6-11
+void main() {
+  runApp(
+    const ProviderScope(
+      child: MyApp(),
+    ),
+  );
+}
+```
+
+The `ProviderScope` stores the state of all providers and enables dependency injection throughout the widget tree.
+
+## Provider Types Used
+
+### 1. Provider (Immutable State)
+
+Used for state that never changes:
+
+```dart
+// lib/providers/meals_provider.dart:1-6
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meals_app/data/dummy_data.dart';
+
+final mealsProvider = Provider((ref) {
+  return dummyMeals;
+});
+```
+
+**Characteristics:**
+- Read-only state
+- Cannot be modified after creation
+- Perfect for static data or configuration
+- Always returns the same value
+
+**Usage:**
+```dart
+final meals = ref.watch(mealsProvider);
+```
+
+### 2. StateNotifierProvider (Mutable State)
+
+Used for state that can change over time:
+
+```dart
+// lib/providers/favorite_meals_provider.dart:4-22
+class FavoriteMealsNotifier extends StateNotifier<List<Meal>> {
+  FavoriteMealsNotifier() : super([]);
+
+  bool toggleMealFavoriteStatus(Meal meal) {
+    final isExisting = state.contains(meal);
+    if (isExisting) {
+      state = state.where((m) => m.id != meal.id).toList();
+      return false;
+    } else {
+      state = [...state, meal];
+      return true;
+    }
+  }
+}
+
+final favoriteMealsProvider =
+    StateNotifierProvider<FavoriteMealsNotifier, List<Meal>>((ref) {
+  return FavoriteMealsNotifier();
+});
+```
+
+**Characteristics:**
+- Manages mutable state
+- State updates are immutable (create new state instead of mutating)
+- Notifies listeners automatically on state changes
+- Exposes methods to modify state
+
+### 3. Computed Provider (Derived State)
+
+Used for state derived from other providers:
+
+```dart
+// lib/providers/filters_provider.dart:34-53
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final activeFilters = ref.watch(filtersProvider);
+  
+  return meals.where((meal) {
+    if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+      return false;
+    }
+    if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+      return false;
+    }
+    if (activeFilters[Filter.vegeterian]! && !meal.isVegetarian) {
+      return false;
+    }
+    if (activeFilters[Filter.vegan]! && !meal.isVegan) {
+      return false;
+    }
+    return true;
+  }).toList();
+});
+```
+
+**Characteristics:**
+- Automatically recomputes when dependencies change
+- No state is stored directly
+- Pure function based on other providers
+- Cached by Riverpod for performance
+
+## StateNotifier Pattern Deep Dive
+
+### Filters State Management
+
+```dart
+// lib/providers/filters_provider.dart:4-9
+enum Filter {
+  glutenFree,
+  lactoseFree,
+  vegeterian,
+  vegan,
+}
+```
+
+```dart
+// lib/providers/filters_provider.dart:11-27
+class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+  FiltersNotifier()
+      : super({
+          Filter.glutenFree: false,
+          Filter.lactoseFree: false,
+          Filter.vegan: false,
+          Filter.vegeterian: false,
+        });
+
+  void setFilter(Filter filter, bool isActive) {
+    // Create new map with updated filter
+    state = {...state, filter: isActive};
+  }
+
+  void setFilters(Map<Filter, bool> chosenFilters) {
+    // Replace entire state
+    state = chosenFilters;
+  }
+}
+```
+
+**Key Points:**
+- State type: `Map<Filter, bool>`
+- Initial state: All filters set to `false`
+- Immutable updates using spread operator `{...state, filter: isActive}`
+- Two methods: single filter update and bulk update
+
+### Provider Declaration
+
+```dart
+// lib/providers/filters_provider.dart:29-32
+final filtersProvider =
+    StateNotifierProvider<FiltersNotifier, Map<Filter, bool>>((ref) {
+  return FiltersNotifier();
+});
+```
+
+Generic types:
+- First type: Notifier class (`FiltersNotifier`)
+- Second type: State type (`Map<Filter, bool>`)
+
+## Consuming Providers in Widgets
+
+### Using ConsumerWidget
+
+```dart
+// lib/screens/filters.dart:5-9
+class FiltersScreen extends ConsumerWidget {
+  const FiltersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeFilters = ref.watch(filtersProvider);
+    // ...
+  }
+}
+```
+
+**Benefits:**
+- No need for BuildContext to access providers
+- Automatic rebuilds when state changes
+- Clean and readable code
+
+### Reading State
+
+```dart
+// Reading state (rebuilds on change)
+final activeFilters = ref.watch(filtersProvider);
+```
+
+### Modifying State
+
+```dart
+// lib/screens/filters.dart:18-22
+SwitchListTile(
+  value: activeFilters[Filter.glutenFree]!,
+  onChanged: (isChecked) {
+    ref
+        .read(filtersProvider.notifier)
+        .setFilter(Filter.glutenFree, isChecked);
+  },
+  // ...
+)
+```
+
+**Pattern:**
+1. Use `ref.read()` to access provider without rebuilding
+2. Access `.notifier` to get the StateNotifier instance
+3. Call methods on the notifier to update state
+
+### Using ConsumerStatefulWidget
+
+For widgets that need both local state and provider state:
+
+```dart
+// lib/screens/tabs.dart:18-23
+class TabsScreen extends ConsumerStatefulWidget {
+  const TabsScreen({super.key});
+  @override
+  ConsumerState<TabsScreen> createState() {
+    return _TabsScreenState();
+  }
+}
+
+class _TabsScreenState extends ConsumerState<TabsScreen> {
+  int _selectedScreenIndex = 0;  // Local state
+
+  @override
+  Widget build(BuildContext context) {
+    // Access providers with ref
+    final availableMeals = ref.watch(filteredMealsProvider);
+    final favoriteMeals = ref.watch(favoriteMealsProvider);
+    // ...
+  }
+}
+```
+
+**When to use:**
+- Need local UI state (e.g., selected tab index)
+- Need to access providers
+- Need lifecycle methods
+
+## Provider Dependencies
+
+The app's provider dependency graph:
+
+```
+mealsProvider (static data)
+    |
+    ├──> filteredMealsProvider
+    |         |
+    |         └──> filtersProvider
+    |
+    └──> favoriteMealsProvider (independent)
+```
+
+### Automatic Reactivity
+
+When `filtersProvider` updates:
+1. Riverpod detects the change
+2. Marks `filteredMealsProvider` as dirty (depends on filters)
+3. Widgets watching `filteredMealsProvider` rebuild
+4. New filtered list is computed on-demand
+
+## State Update Patterns
+
+### Immutable Updates
+
+**Adding to list:**
+```dart
+state = [...state, newItem];  // Create new list with new item
+```
+
+**Removing from list:**
+```dart
+state = state.where((item) => item.id != removeId).toList();
+```
+
+**Updating map:**
+```dart
+state = {...state, key: newValue};  // Create new map with updated value
+```
+
+### Why Immutability?
+
+1. **Predictable state**: State changes are explicit
+2. **Performance**: Easier for Flutter to detect changes
+3. **Debugging**: State history can be tracked
+4. **Testing**: Pure functions are easier to test
+
+## Best Practices
+
+### 1. Use ref.watch() for Reading State
+
+```dart
+// Widget rebuilds when state changes
+final meals = ref.watch(mealsProvider);
+```
+
+### 2. Use ref.read() for One-Time Reads
+
+```dart
+// Read state without subscribing to changes
+onPressed: () {
+  final notifier = ref.read(filtersProvider.notifier);
+  notifier.setFilter(Filter.vegan, true);
+}
+```
+
+### 3. Keep Notifiers Simple
+
+- Single responsibility
+- Clear method names
+- Business logic in notifiers, not widgets
+
+### 4. Use Computed Providers
+
+Instead of computing in widgets:
+```dart
+// BAD: Computing in widget
+final filteredMeals = meals.where((m) => m.isVegan).toList();
+
+// GOOD: Use computed provider
+final filteredMeals = ref.watch(filteredMealsProvider);
+```
+
+### 5. Initialize State in Constructor
+
+```dart
+class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+  FiltersNotifier()
+      : super({  // Initialize in super constructor
+          Filter.glutenFree: false,
+          // ...
+        });
+}
+```
+
+## Testing Benefits
+
+Riverpod makes testing straightforward:
+
+```dart
+test('toggle favorite adds meal to favorites', () {
+  final container = ProviderContainer();
+  final notifier = container.read(favoriteMealsProvider.notifier);
+  
+  notifier.toggleMealFavoriteStatus(testMeal);
+  
+  final favorites = container.read(favoriteMealsProvider);
+  expect(favorites, contains(testMeal));
+});
+```
+
+## Performance Considerations
+
+### Provider Caching
+- Providers are singletons within ProviderScope
+- State is cached until no longer watched
+- Computed providers cache results
+
+### Selective Rebuilds
+- Only widgets watching a provider rebuild on changes
+- Use `select` to watch specific properties:
+
+```dart
+final isGlutenFree = ref.watch(
+  filtersProvider.select((filters) => filters[Filter.glutenFree])
+);
+```
+
+## Migration from Other Solutions
+
+If coming from other state management:
+- **Provider**: Riverpod is Provider 2.0 with compile-time safety
+- **setState**: Use StateNotifier for complex state
+- **BLoC**: StateNotifier is similar but simpler
+- **Redux**: Providers are like reducers, notifiers like actions
+
+## Next Steps
+
+- [Data Models](/architecture/data-models) - Understanding the data layer
+- [Providers](/architecture/providers) - Detailed provider implementations

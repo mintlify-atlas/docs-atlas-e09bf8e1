@@ -1,0 +1,456 @@
+---
+title: Navigation Structure
+description: Navigation patterns and routing architecture in the Flutter Meals App
+---
+
+The Flutter Meals App uses a combination of bottom navigation, drawer navigation, and imperative routing with `MaterialPageRoute` to create a hierarchical navigation structure.
+
+## Navigation Architecture
+
+### Main Navigation Hub
+
+The app uses `TabsScreen` as the main navigation hub, which provides:
+
+- **Bottom Navigation Bar** - Switch between Categories and Favorites
+- **Main Drawer** - Access secondary screens (Filters, Shopping List)
+- **AppBar** - Dynamic title based on active tab
+
+```dart
+Scaffold(
+  appBar: AppBar(
+    title: Text(activePageTitle),
+  ),
+  drawer: MainDrawer(onSelectScreen: _setScreen),
+  body: activeScreen,
+  bottomNavigationBar: BottomNavigationBar(
+    onTap: _selectPage,
+    currentIndex: _selectedScreenIndex,
+    items: const [
+      BottomNavigationBarItem(
+        icon: Icon(Icons.set_meal),
+        label: "Categories",
+      ),
+      BottomNavigationBarItem(
+        icon: Icon(Icons.star),
+        label: "Favorites",
+      )
+    ],
+  ),
+)
+```
+
+---
+
+## Bottom Navigation
+
+**Location:** `lib/screens/tabs.dart:76`
+
+The bottom navigation bar allows users to switch between two main views without pushing new routes.
+
+### Tab Configuration
+
+| Index | Label | Icon | Screen | Title |
+|-------|-------|------|--------|-------|
+| 0 | Categories | `Icons.set_meal` | `CategoriesScreen` | "Categories" |
+| 1 | Favorites | `Icons.star` | `MealsScreen` | "Your Favorites" |
+
+### Implementation
+
+```dart
+class _TabsScreenState extends ConsumerState<TabsScreen> {
+  int _selectedScreenIndex = 0;
+
+  void _selectPage(index) {
+    setState(() {
+      _selectedScreenIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final availableMeals = ref.watch(filteredMealsProvider);
+
+    Widget activeScreen = CategoriesScreen(
+      availableMeals: availableMeals,
+    );
+    var activePageTitle = 'Categories';
+
+    if (_selectedScreenIndex == 1) {
+      final favoriteMeals = ref.watch(favoriteMealsProvider);
+      activeScreen = MealsScreen(
+        meals: favoriteMeals,
+      );
+      activePageTitle = 'Your Favorites';
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(activePageTitle),
+      ),
+      body: activeScreen,
+      bottomNavigationBar: BottomNavigationBar(
+        onTap: _selectPage,
+        currentIndex: _selectedScreenIndex,
+        items: const [...],
+      ),
+    );
+  }
+}
+```
+
+### Key Features
+
+- **No Route Push**: Tabs switch content without navigation stack changes
+- **State Preservation**: Each tab maintains its own state
+- **Dynamic Title**: AppBar title updates based on selected tab
+- **Provider Integration**: Watches `filteredMealsProvider` and `favoriteMealsProvider`
+
+---
+
+## Drawer Navigation
+
+**Location:** `lib/widgets/main_drawer.dart:3`
+
+The drawer provides access to secondary screens that are not part of the main tab flow.
+
+### Drawer Menu Items
+
+| Icon | Label | Identifier | Target Screen |
+|------|-------|------------|--------------|
+| `Icons.restaurant` | Meals | `'meals'` | None (closes drawer) |
+| `Icons.settings` | Filters | `'filters'` | `FiltersScreen` |
+| `Icons.settings` | Shopping list | `'shopping-list'` | `ShoppingList` |
+
+### Implementation
+
+```dart
+void _setScreen(String identifier) async {
+  Navigator.of(context).pop(); // Close drawer
+
+  if (identifier == 'filters') {
+    await Navigator.of(context).push<Map<Filter, bool>>(
+      MaterialPageRoute(
+        builder: (ctx) => const FiltersScreen(),
+      ),
+    );
+  } else if (identifier == "shopping-list") {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => const ShoppingList(),
+      ),
+    );
+  }
+}
+```
+
+### Key Features
+
+- **Auto-close**: Drawer closes before navigating
+- **Async Navigation**: Uses `await` to wait for screen dismissal
+- **Type Safety**: Filters screen can return `Map<Filter, bool>`
+
+---
+
+## MaterialPageRoute Navigation
+
+The app uses Flutter's imperative navigation with `Navigator.push()` and `MaterialPageRoute` for all screen transitions.
+
+### Navigation Patterns
+
+#### Category to Meals
+
+**From:** `CategoriesScreen`  
+**To:** `MealsScreen`  
+**Location:** `lib/screens/categories.dart:48`
+
+```dart
+void _selectCategory(BuildContext context, Category category) {
+  final filteredLists = widget.availableMeals
+      .where((m) => m.categories.contains(category))
+      .toList();
+
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => MealsScreen(
+        meals: filteredLists,
+        title: category.title,
+      ),
+    ),
+  );
+}
+```
+
+**Data Flow:**
+- Filters available meals by selected category
+- Passes filtered list and category title to `MealsScreen`
+- Creates new route with back button
+
+---
+
+#### Meals to Meal Details
+
+**From:** `MealsScreen`  
+**To:** `MealDetailsScreen`  
+**Location:** `lib/screens/meals.dart:16`
+
+```dart
+void selectMeal(BuildContext context, Meal meal) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => MealDetailsScreen(
+        meal: meal,
+      ),
+    ),
+  );
+}
+```
+
+**Features:**
+- Passes entire `Meal` object to details screen
+- Triggers Hero animation for meal image
+- Details screen can access meal data via Riverpod providers
+
+---
+
+#### Tabs to Filters
+
+**From:** `TabsScreen` (via drawer)  
+**To:** `FiltersScreen`  
+**Location:** `lib/screens/tabs.dart:39`
+
+```dart
+if (identifier == 'filters') {
+  await Navigator.of(context).push<Map<Filter, bool>>(
+    MaterialPageRoute(
+      builder: (ctx) => const FiltersScreen(),
+    ),
+  );
+}
+```
+
+**Features:**
+- Generic type `<Map<Filter, bool>>` for potential return value
+- Uses `await` to wait for screen dismissal
+- Filters managed through Riverpod, not route data
+
+---
+
+#### Shopping List to New Item
+
+**From:** `ShoppingList`  
+**To:** `NewItemScreen`  
+**Location:** `lib/screens/shopping_list.dart:14`
+
+```dart
+void _addNewItem() {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (ctx) => const NewItemScreen(),
+  ));
+}
+```
+
+**Features:**
+- Simple push navigation
+- No data passed in constructor
+- Form data managed internally in `NewItem` widget
+
+---
+
+#### Splash to Tabs (Replace)
+
+**From:** `SplashScreen`  
+**To:** `TabsScreen`  
+**Location:** `lib/screens/splash_screen.dart:16`
+
+```dart
+Timer(const Duration(seconds: 1), () {
+  Navigator.of(context).pushReplacement(
+    MaterialPageRoute(builder: (ctx) => const TabsScreen())
+  );
+});
+```
+
+**Features:**
+- Uses `pushReplacement` to prevent back navigation
+- 1-second timer delay
+- Removes splash screen from navigation stack
+
+---
+
+## Screen Transitions
+
+The app uses several transition effects for enhanced UX:
+
+### Hero Animations
+
+**Used for:** Meal images from list to details
+
+```dart
+// In MealItem widget
+Hero(
+  tag: meal.id,
+  child: FadeInImage(
+    placeholder: MemoryImage(kTransparentImage),
+    image: NetworkImage(meal.imageUrl),
+    fit: BoxFit.cover,
+    height: 200,
+    width: double.infinity,
+  ),
+)
+
+// In MealDetailsScreen
+Hero(
+  tag: meal.id,
+  child: Image.network(
+    meal.imageUrl,
+    height: 300,
+    width: double.infinity,
+    fit: BoxFit.cover,
+  ),
+)
+```
+
+**Key Points:**
+- Both widgets use same `meal.id` as tag
+- Creates smooth shared element transition
+- Image expands/contracts during navigation
+
+### Slide Transition
+
+**Used for:** Categories screen entrance  
+**Location:** `lib/screens/categories.dart:81`
+
+```dart
+AnimatedBuilder(
+  animation: _animationController,
+  child: GridView(...),
+  builder: (context, child) => SlideTransition(
+    position: Tween(
+      begin: const Offset(0, 0.3),
+      end: const Offset(0, 0),
+    ).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeIn,
+      ),
+    ),
+    child: child,
+  ),
+)
+```
+
+**Features:**
+- Slides content from bottom (0.3 offset to 0)
+- 300ms duration with `Curves.easeIn`
+- Triggered on screen mount via `initState()`
+
+### Animated Switcher
+
+**Used for:** Favorite icon toggle  
+**Location:** `lib/screens/meal_details.dart:34`
+
+```dart
+AnimatedSwitcher(
+  duration: const Duration(milliseconds: 400),
+  transitionBuilder: (child, animation) {
+    return SizeTransition(
+      sizeFactor: Tween(begin: 0.0, end: 1.0).animate(animation),
+      child: child,
+    );
+  },
+  child: Icon(
+    isFavorite ? Icons.star : Icons.star_border,
+    key: ValueKey(isFavorite),
+  ),
+)
+```
+
+**Features:**
+- Animates between filled and outlined star
+- Uses `SizeTransition` for scale effect
+- 400ms duration
+- `ValueKey` ensures animation triggers on state change
+
+---
+
+## Navigation Flow Diagram
+
+```
+SplashScreen (1s timer)
+    |
+    v (pushReplacement)
+TabsScreen
+    ├─ Bottom Nav Tab 0: CategoriesScreen
+    │       └─ push → MealsScreen
+    │                     └─ push → MealDetailsScreen
+    │
+    ├─ Bottom Nav Tab 1: MealsScreen (Favorites)
+    │       └─ push → MealDetailsScreen
+    │
+    └─ Drawer
+        ├─ Meals (no-op)
+        ├─ push → FiltersScreen
+        └─ push → ShoppingList
+                      └─ push → NewItemScreen
+```
+
+---
+
+## Navigation Best Practices
+
+### When to Use Push vs Replacement
+
+```dart
+// Use push for normal navigation (allows back)
+Navigator.of(context).push(
+  MaterialPageRoute(builder: (ctx) => DetailScreen()),
+);
+
+// Use pushReplacement for auth flows or splash screens
+Navigator.of(context).pushReplacement(
+  MaterialPageRoute(builder: (ctx) => HomeScreen()),
+);
+```
+
+### Passing Data Between Screens
+
+```dart
+// Pass data via constructor
+Navigator.of(context).push(
+  MaterialPageRoute(
+    builder: (ctx) => MealsScreen(
+      meals: filteredMeals,
+      title: category.title,
+    ),
+  ),
+);
+
+// Access via Riverpod providers (preferred for shared state)
+final favoriteMeals = ref.watch(favoriteMealsProvider);
+```
+
+### Closing Drawer Before Navigation
+
+```dart
+void _setScreen(String identifier) async {
+  Navigator.of(context).pop(); // Always close drawer first
+
+  if (identifier == 'filters') {
+    await Navigator.of(context).push(...); // Then navigate
+  }
+}
+```
+
+### Using Async Navigation
+
+```dart
+// Wait for screen to return data
+final result = await Navigator.of(context).push<Map<Filter, bool>>(
+  MaterialPageRoute(builder: (ctx) => FiltersScreen()),
+);
+
+// Process result if needed
+if (result != null) {
+  // Handle returned data
+}
+```

@@ -1,0 +1,243 @@
+---
+title: Flutter Meals App
+description: A modern, feature-rich Flutter application for discovering, organizing, and managing your favorite meals with advanced filtering and shopping list capabilities
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="Flutter Meals App Hero"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="Flutter Meals App Hero"
+/>
+
+## Welcome to Flutter Meals App
+
+Flutter Meals App is a comprehensive mobile application built with Flutter 3.5+ that demonstrates modern app architecture using **Riverpod** for state management, **Material Design 3**, and smooth animations. Browse meal categories, save favorites, apply dietary filters, and manage your shopping list all in one place.
+
+<CardGroup cols={2}>
+  <Card
+    title="Installation guide"
+    icon="download"
+    href="/installation"
+  >
+    Set up Flutter SDK and get the app running on your device
+  </Card>
+  <Card
+    title="Quickstart"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Launch the app in minutes and explore key features
+  </Card>
+  <Card
+    title="State management"
+    icon="layer-group"
+    href="/architecture/state-management"
+  >
+    Learn how Riverpod providers manage app state
+  </Card>
+  <Card
+    title="Navigation"
+    icon="route"
+    href="/components/navigation"
+  >
+    Understand tab navigation and screen routing
+  </Card>
+</CardGroup>
+
+## Key features
+
+<AccordionGroup>
+  <Accordion title="Category-based meal browsing" icon="grid">
+    Explore meals organized into 10 categories including Italian, Asian, French, German, and more. Each category features a color-coded grid with smooth slide-in animations powered by `AnimationController`.
+    
+    ```dart lib/screens/categories.dart
+    void _selectCategory(BuildContext context, Category category) {
+      final filteredLists = widget.availableMeals
+          .where((m) => m.categories.contains(category))
+          .toList();
+      
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (ctx) => MealsScreen(
+            meals: filteredLists,
+            title: category.title,
+          ),
+        ),
+      );
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Favorites management" icon="star">
+    Mark meals as favorites with animated star icons and persistent state using Riverpod's `StateNotifier`. Toggle favorite status directly from meal details screens.
+    
+    ```dart lib/providers/favorite_meals_provider.dart
+    bool toggleMealFavoriteStatus(Meal meal) {
+      final isExisting = state.contains(meal);
+      if (isExisting) {
+        state = state.where((m) => m.id != meal.id).toList();
+        return false;
+      } else {
+        state = [...state, meal];
+        return true;
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Advanced dietary filters" icon="filter">
+    Filter meals by dietary preferences including gluten-free, lactose-free, vegetarian, and vegan options. Filters use Riverpod providers for reactive updates across the app.
+    
+    ```dart lib/providers/filters_provider.dart
+    final filteredMealsProvider = Provider((ref) {
+      final meals = ref.watch(mealsProvider);
+      final activeFilters = ref.watch(filtersProvider);
+      
+      return meals.where((meal) {
+        if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+          return false;
+        }
+        if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+          return false;
+        }
+        // Additional filters...
+        return true;
+      }).toList();
+    });
+    ```
+  </Accordion>
+
+  <Accordion title="Detailed meal information" icon="book-open">
+    View comprehensive meal details including ingredients, step-by-step instructions, duration, complexity level, and affordability rating. Images use Hero animations for smooth transitions.
+    
+    ```dart lib/screens/meal_details.dart
+    Hero(
+      tag: meal.id,
+      child: Image.network(
+        meal.imageUrl,
+        height: 300,
+        width: double.infinity,
+        fit: BoxFit.cover,
+      ),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Shopping list" icon="list-check">
+    Create and manage shopping lists with category-based organization. Add grocery items with quantities through a dedicated new item screen accessible from the main drawer.
+    
+    ```dart lib/screens/shopping_list.dart
+    void _addNewItem() {
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (ctx) => const NewItemScreen(),
+      ));
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Bottom tab navigation" icon="window-restore">
+    Navigate between Categories and Favorites screens using Material Design bottom navigation. Active screen dynamically updates the app bar title.
+    
+    ```dart lib/screens/tabs.dart
+    BottomNavigationBar(
+      onTap: _selectPage,
+      currentIndex: _selectedScreenIndex,
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.set_meal),
+          label: "Categories",
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.star),
+          label: "Favorites",
+        )
+      ],
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Material Design 3 theming" icon="palette">
+    Beautiful dark theme with Google Fonts (Lato) and a warm color scheme based on Material Design 3 principles.
+    
+    ```dart lib/main.dart
+    final theme = ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(
+        brightness: Brightness.dark,
+        seedColor: const Color.fromARGB(255, 131, 57, 0),
+      ),
+      textTheme: GoogleFonts.latoTextTheme(),
+    );
+    ```
+  </Accordion>
+
+  <Accordion title="Smooth animations" icon="wand-magic-sparkles">
+    Fluid transitions throughout the app including slide animations for category grid, size transitions for favorite icons, and hero animations for meal images. Uses `SingleTickerProviderStateMixin` for animation controllers.
+  </Accordion>
+</AccordionGroup>
+
+## Technical stack
+
+<CardGroup cols={3}>
+  <Card title="Flutter 3.5+" icon="mobile">
+    Cross-platform mobile framework
+  </Card>
+  <Card title="Riverpod 2.5+" icon="arrows-spin">
+    Reactive state management
+  </Card>
+  <Card title="Material Design 3" icon="paintbrush">
+    Modern UI components
+  </Card>
+  <Card title="Google Fonts" icon="font">
+    Lato typography system
+  </Card>
+  <Card title="Dart 3.5+" icon="code">
+    Programming language
+  </Card>
+  <Card title="Provider Pattern" icon="diagram-project">
+    State architecture
+  </Card>
+</CardGroup>
+
+## App architecture
+
+The app follows a clean architecture pattern with clear separation of concerns:
+
+<Steps>
+  <Step title="Models">
+    Data classes for `Meal`, `Category`, and enums for `Complexity`, `Affordability`, and `Filter` types located in `lib/models/`
+  </Step>
+  <Step title="Providers">
+    Riverpod providers manage state for meals, favorites, and filters in `lib/providers/` using `StateNotifier` pattern
+  </Step>
+  <Step title="Screens">
+    Full-screen widgets including categories, meals list, meal details, filters, and shopping list in `lib/screens/`
+  </Step>
+  <Step title="Widgets">
+    Reusable components like category grid items, meal items, main drawer, and grocery list in `lib/widgets/`
+  </Step>
+  <Step title="Data">
+    Dummy data with predefined categories and meals for testing in `lib/data/dummy_data.dart`
+  </Step>
+</Steps>
+
+## What you'll learn
+
+Building with this app, you'll master:
+
+- **State management** with Riverpod providers and `StateNotifier`
+- **Navigation patterns** including `Navigator.push()`, bottom tabs, and drawer navigation
+- **Animations** using `AnimationController`, `AnimatedBuilder`, and `Hero` widgets
+- **Material Design 3** theming and dark mode implementation
+- **List filtering** with reactive streams and provider composition
+- **Form handling** for adding shopping list items
+- **Widget composition** for building complex UIs from simple components
+
+<Card title="Ready to start?" icon="play" href="/quickstart">
+  Follow the quickstart guide to launch your first Flutter Meals App in under 5 minutes
+</Card>

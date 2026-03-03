@@ -1,0 +1,551 @@
+---
+title: 'Dietary Filters'
+description: 'Filter meals by dietary preferences with real-time updates using Riverpod providers'
+icon: 'filter'
+---
+
+## Overview
+
+The Filters feature enables users to restrict displayed meals based on dietary preferences including gluten-free, lactose-free, vegetarian, and vegan options. The system uses Riverpod's provider composition to automatically filter meals throughout the app, ensuring consistent filtering across all screens.
+
+### User Benefits
+
+- Customize meal browsing based on dietary needs
+- Real-time filtering across all app screens
+- Simple switch interface for each filter type
+- Persistent filter state during app session
+- No need to manually refresh - filters apply automatically
+
+## How It Works
+
+### User Flow
+
+<Steps>
+  <Step title="Access Filters">
+    User opens the app drawer and taps "Your Filters"
+  </Step>
+  
+  <Step title="Configure Preferences">
+    User toggles switches for desired dietary restrictions:
+    - Gluten-free
+    - Lactose-free
+    - Vegetarian
+    - Vegan
+  </Step>
+  
+  <Step title="Automatic Application">
+    Filters immediately apply to:
+    - Category screen (available meals)
+    - Meals lists
+    - All navigation flows
+  </Step>
+  
+  <Step title="Navigate Back">
+    User returns to main screen via back button
+    Filtered meals display automatically
+  </Step>
+</Steps>
+
+<Note>
+  Filters work app-wide through Riverpod's `filteredMealsProvider`, which composes the base meals provider with active filters. No manual refresh needed.
+</Note>
+
+## Filter Types
+
+The app supports four dietary filter categories:
+
+<CardGroup cols={2}>
+  <Card title="Gluten-Free" icon="wheat-awn-slash">
+    Excludes meals containing gluten (wheat, barley, rye)
+  </Card>
+  <Card title="Lactose-Free" icon="cow">
+    Excludes meals with dairy products
+  </Card>
+  <Card title="Vegetarian" icon="leaf">
+    Excludes meals with meat and fish (may include dairy/eggs)
+  </Card>
+  <Card title="Vegan" icon="seedling">
+    Excludes all animal products including dairy and eggs
+  </Card>
+</CardGroup>
+
+## State Management
+
+### Filter Enum Definition
+
+```dart
+// ~/workspace/source/lib/providers/filters_provider.dart:4-9
+enum Filter {
+  glutenFree,
+  lactoseFree,
+  vegeterian,
+  vegan,
+}
+```
+
+### FiltersNotifier
+
+Manages the active state of all filters:
+
+<Tabs>
+  <Tab title="Notifier Class">
+    ```dart
+    // ~/workspace/source/lib/providers/filters_provider.dart:11-27
+    class FiltersNotifier extends StateNotifier<Map<Filter, bool>> {
+      FiltersNotifier()
+          : super({
+              Filter.glutenFree: false,
+              Filter.lactoseFree: false,
+              Filter.vegan: false,
+              Filter.vegeterian: false,
+            });
+
+      void setFilter(Filter filter, bool isActive) {
+        state = {...state, filter: isActive};
+      }
+
+      void setFilters(Map<Filter, bool> chosenFilters) {
+        state = chosenFilters;
+      }
+    }
+    ```
+    
+    **Key Features:**
+    - Initializes all filters to `false` (off)
+    - `setFilter`: Updates single filter
+    - `setFilters`: Updates all filters at once (batch update)
+    - Uses spread operator for immutable state updates
+  </Tab>
+  
+  <Tab title="Provider Definition">
+    ```dart
+    // ~/workspace/source/lib/providers/filters_provider.dart:29-32
+    final filtersProvider =
+        StateNotifierProvider<FiltersNotifier, Map<Filter, bool>>((ref) {
+      return FiltersNotifier();
+    });
+    ```
+  </Tab>
+</Tabs>
+
+### Filtered Meals Provider
+
+The magic happens in the composed provider that applies filters:
+
+```dart
+// ~/workspace/source/lib/providers/filters_provider.dart:34-53
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final activeFilters = ref.watch(filtersProvider);
+  
+  return meals.where((meal) {
+    if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+      return false;
+    }
+    if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+      return false;
+    }
+    if (activeFilters[Filter.vegeterian]! && !meal.isVegetarian) {
+      return false;
+    }
+    if (activeFilters[Filter.vegan]! && !meal.isVegan) {
+      return false;
+    }
+    return true;
+  }).toList();
+});
+```
+
+<Accordion title="How Provider Composition Works">
+  **Provider Chain:**
+  1. `mealsProvider` provides base list of all meals
+  2. `filtersProvider` provides current filter state
+  3. `filteredMealsProvider` watches both and applies filtering
+  
+  **Automatic Updates:**
+  - When filters change, `filteredMealsProvider` automatically recalculates
+  - All widgets watching `filteredMealsProvider` rebuild
+  - No manual refresh or notification needed
+  
+  **Performance:**
+  - Riverpod caches results until dependencies change
+  - Only recalculates when `mealsProvider` or `filtersProvider` update
+  - Efficient even with large meal lists
+</Accordion>
+
+## UI Implementation
+
+### Filters Screen
+
+The filters screen uses `ConsumerWidget` to access Riverpod state:
+
+```dart
+// ~/workspace/source/lib/screens/filters.dart:5-14
+class FiltersScreen extends ConsumerWidget {
+  const FiltersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeFilters = ref.watch(filtersProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Your Filters"),
+      ),
+```
+
+### Switch List Tiles
+
+Each filter is represented by a `SwitchListTile`:
+
+<Tabs>
+  <Tab title="Gluten-Free">
+    ```dart
+    // ~/workspace/source/lib/screens/filters.dart:17-38
+    SwitchListTile(
+      value: activeFilters[Filter.glutenFree]!,
+      onChanged: (isChecked) {
+        ref
+            .read(filtersProvider.notifier)
+            .setFilter(Filter.glutenFree, isChecked);
+      },
+      title: Text(
+        "GLuten-free",
+        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      subtitle: Text(
+        "Only include gluten free meals.",
+        style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      activeColor: Theme.of(context).colorScheme.tertiary,
+      contentPadding: const EdgeInsets.only(left: 34, right: 22),
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Lactose-Free">
+    ```dart
+    // ~/workspace/source/lib/screens/filters.dart:39-60
+    SwitchListTile(
+      value: activeFilters[Filter.lactoseFree]!,
+      onChanged: (isChecked) {
+        ref
+            .read(filtersProvider.notifier)
+            .setFilter(Filter.lactoseFree, isChecked);
+      },
+      title: Text(
+        "Lactose-free",
+        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      subtitle: Text(
+        "Only include lactose free meals.",
+        style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      activeColor: Theme.of(context).colorScheme.tertiary,
+      contentPadding: const EdgeInsets.only(left: 34, right: 22),
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Vegetarian">
+    ```dart
+    // ~/workspace/source/lib/screens/filters.dart:61-82
+    SwitchListTile(
+      value: activeFilters[Filter.vegeterian]!,
+      onChanged: (isChecked) {
+        ref
+            .read(filtersProvider.notifier)
+            .setFilter(Filter.vegeterian, isChecked);
+      },
+      title: Text(
+        "Vegetarian",
+        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      subtitle: Text(
+        "Only include vegeterian meals.",
+        style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      activeColor: Theme.of(context).colorScheme.tertiary,
+      contentPadding: const EdgeInsets.only(left: 34, right: 22),
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Vegan">
+    ```dart
+    // ~/workspace/source/lib/screens/filters.dart:83-104
+    SwitchListTile(
+      value: activeFilters[Filter.vegan]!,
+      onChanged: (isChecked) {
+        ref
+            .read(filtersProvider.notifier)
+            .setFilter(Filter.vegan, isChecked);
+      },
+      title: Text(
+        "Vegan",
+        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      subtitle: Text(
+        "Only include vegan meals.",
+        style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+      ),
+      activeColor: Theme.of(context).colorScheme.tertiary,
+      contentPadding: const EdgeInsets.only(left: 34, right: 22),
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  All switches follow the same pattern: read value from provider, update via `setFilter` method. The consistent structure makes it easy to add new filter types.
+</Tip>
+
+### UI Styling
+
+<AccordionGroup>
+  <Accordion title="Theme Integration">
+    All switches use theme colors for consistency:
+    - `activeColor`: Uses `colorScheme.tertiary`
+    - Text colors: Uses `colorScheme.onSurface`
+    - Automatic dark mode support through theme
+  </Accordion>
+  
+  <Accordion title="Layout">
+    - `contentPadding`: Left 34px, right 22px for visual balance
+    - Title uses `titleLarge` text style
+    - Subtitle uses `labelMedium` text style
+    - Vertical spacing handled automatically by `SwitchListTile`
+  </Accordion>
+</AccordionGroup>
+
+## Filter Application
+
+Filters automatically apply throughout the app:
+
+### Categories Screen
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:55-59
+final availableMeals = ref.watch(filteredMealsProvider);
+
+Widget activeScreen = CategoriesScreen(
+  availableMeals: availableMeals,
+);
+```
+
+### Category Selection
+
+```dart
+// ~/workspace/source/lib/screens/categories.dart:43-46
+void _selectCategory(BuildContext context, Category category) {
+  final filteredLists = widget.availableMeals
+      .where((m) => m.categories.contains(category))
+      .toList();
+```
+
+<Note>
+  The `availableMeals` passed to `CategoriesScreen` is already filtered. Category selection further filters by category, creating a chain: All Meals → Dietary Filters → Category Filter
+</Note>
+
+## Meal Model Properties
+
+Filters rely on boolean properties in the `Meal` model:
+
+```dart
+// ~/workspace/source/lib/models/meal.dart:26-29,43-46
+required this.isGlutenFree,
+required this.isLactoseFree,
+required this.isVegan,
+required this.isVegetarian,
+
+// ...
+
+final bool isGlutenFree;
+final bool isLactoseFree;
+final bool isVegan;
+final bool isVegetarian;
+```
+
+<Warning>
+  When adding meals to the app, ensure these boolean flags are accurately set based on ingredients. Incorrect flags could show unsafe meals to users with dietary restrictions.
+</Warning>
+
+## Navigation Integration
+
+Access filters through the main drawer:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:35-43
+void _setScreen(String identifier) async {
+  Navigator.of(context).pop();
+
+  if (identifier == 'filters') {
+    await Navigator.of(context).push<Map<Filter, bool>>(
+      MaterialPageRoute(
+        builder: (ctx) => const FiltersScreen(),
+      ),
+    );
+  }
+}
+```
+
+## Filter Logic Deep Dive
+
+The filtering algorithm uses early returns for efficiency:
+
+<Accordion title="Filter Algorithm Explanation">
+  ```dart
+  return meals.where((meal) {
+    // Check gluten-free filter
+    if (activeFilters[Filter.glutenFree]! && !meal.isGlutenFree) {
+      return false;  // Filter active AND meal not gluten-free → exclude
+    }
+    // Check lactose-free filter
+    if (activeFilters[Filter.lactoseFree]! && !meal.isLactoseFree) {
+      return false;  // Filter active AND meal not lactose-free → exclude
+    }
+    // Check vegetarian filter
+    if (activeFilters[Filter.vegeterian]! && !meal.isVegetarian) {
+      return false;  // Filter active AND meal not vegetarian → exclude
+    }
+    // Check vegan filter
+    if (activeFilters[Filter.vegan]! && !meal.isVegan) {
+      return false;  // Filter active AND meal not vegan → exclude
+    }
+    return true;  // Passed all active filters → include
+  }).toList();
+  ```
+  
+  **Logic:**
+  - Each `if` checks: "Is filter ON **AND** meal doesn't meet requirement?"
+  - If yes, immediately exclude meal (return false)
+  - If meal passes all active filters, include it (return true)
+  - Inactive filters (false) are skipped
+  
+  **Example:**
+  - User enables only "Vegan" filter
+  - First 3 checks pass (filters inactive)
+  - 4th check: only vegan meals pass
+</Accordion>
+
+## Default Filter State
+
+The app defines default filters for initialization:
+
+```dart
+// ~/workspace/source/lib/screens/tabs.dart:11-16
+const kInitialFilters = {
+  Filter.glutenFree: false,
+  Filter.vegan: false,
+  Filter.vegeterian: false,
+  Filter.lactoseFree: false,
+};
+```
+
+<Note>
+  This constant serves as documentation but isn't currently used in initialization. The `FiltersNotifier` constructor sets its own defaults. Consider using this constant in the constructor for DRY principle.
+</Note>
+
+## Testing Considerations
+
+<AccordionGroup>
+  <Accordion title="Testing Filter Logic">
+    ```dart
+    test('filteredMealsProvider excludes non-gluten-free meals when filter active', () {
+      final container = ProviderContainer(
+        overrides: [
+          filtersProvider.overrideWith((ref) {
+            return FiltersNotifier()..setFilter(Filter.glutenFree, true);
+          }),
+        ],
+      );
+      
+      final filtered = container.read(filteredMealsProvider);
+      expect(filtered.every((meal) => meal.isGlutenFree), true);
+    });
+    ```
+  </Accordion>
+  
+  <Accordion title="Testing Multiple Filters">
+    ```dart
+    test('multiple filters work together', () {
+      final notifier = FiltersNotifier()
+        ..setFilter(Filter.vegan, true)
+        ..setFilter(Filter.glutenFree, true);
+      
+      // Should only include meals that are BOTH vegan AND gluten-free
+    });
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Performance Optimization
+
+<Accordion title="Why Provider Pattern is Efficient">
+  **Caching:**
+  - Riverpod caches `filteredMealsProvider` result
+  - Only recalculates when dependencies change
+  - Avoids redundant filtering on every rebuild
+  
+  **Granular Rebuilds:**
+  - Only widgets watching affected providers rebuild
+  - Categories screen rebuilds when filters change
+  - Other screens unaffected until accessed
+  
+  **Lazy Evaluation:**
+  - Filtering doesn't happen until provider is watched
+  - If user never enables filters, filtering never runs
+</Accordion>
+
+## Future Enhancements
+
+<CardGroup cols={2}>
+  <Card title="Filter Persistence" icon="floppy-disk">
+    Save filter preferences to local storage for persistence across app sessions
+  </Card>
+  <Card title="Additional Filters" icon="plus">
+    Add more filter types: nut-free, kosher, halal, low-sodium, etc.
+  </Card>
+  <Card title="Filter Presets" icon="bookmark">
+    Allow users to save custom filter combinations as presets
+  </Card>
+  <Card title="Meal Count Badge" icon="hashtag">
+    Show number of meals matching current filters in UI
+  </Card>
+</CardGroup>
+
+## Related Features
+
+<CardGroup cols={2}>
+  <Card title="Categories" icon="grid-2" href="/features/categories">
+    Receives filtered meals from provider
+  </Card>
+  <Card title="Meals List" icon="list" href="/features/meals">
+    Displays filtered results
+  </Card>
+  <Card title="Meal Model" icon="utensils" href="/architecture/data-models">
+    Contains dietary property flags
+  </Card>
+</CardGroup>
+
+## Key Files
+
+- **Providers**: `~/workspace/source/lib/providers/filters_provider.dart:4-53`
+- **Filters Screen**: `~/workspace/source/lib/screens/filters.dart:5-109`
+- **Integration**: `~/workspace/source/lib/screens/tabs.dart:55-59`
+- **Meal Properties**: `~/workspace/source/lib/models/meal.dart:26-29,43-46`

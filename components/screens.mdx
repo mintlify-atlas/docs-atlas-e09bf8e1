@@ -1,0 +1,514 @@
+---
+title: Screen Components
+description: Complete reference for all screen components in the Flutter Meals App
+---
+
+The Flutter Meals App contains 8 main screen components that handle different views and user interactions. All screens are located in `lib/screens/`.
+
+## CategoriesScreen
+
+**Location:** `lib/screens/categories.dart:8`
+
+Displays a grid of meal categories with slide-in animation. This is the main landing screen showing all available categories.
+
+### Key Properties
+
+```dart
+class CategoriesScreen extends StatefulWidget {
+  const CategoriesScreen({
+    super.key,
+    required this.availableMeals,
+  });
+
+  final List<Meal> availableMeals;
+}
+```
+
+- `availableMeals` - Filtered list of meals based on active filters
+
+### Features
+
+- **Animation**: Uses `AnimationController` with `SingleTickerProviderStateMixin` for slide transition
+- **Grid Layout**: 2-column grid with 3:2 aspect ratio
+- **Navigation**: Pushes to `MealsScreen` when category is selected
+
+### Implementation Details
+
+```dart
+// Animation setup (lib/screens/categories.dart:27)
+_animationController = AnimationController(
+  vsync: this,
+  duration: const Duration(milliseconds: 300),
+  lowerBound: 0,
+  upperBound: 1,
+);
+
+// Category selection handler (lib/screens/categories.dart:43)
+void _selectCategory(BuildContext context, Category category) {
+  final filteredLists = widget.availableMeals
+      .where((m) => m.categories.contains(category))
+      .toList();
+
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (ctx) => MealsScreen(
+        meals: filteredLists,
+        title: category.title,
+      ),
+    ),
+  );
+}
+```
+
+### Animation Pattern
+
+The screen uses `AnimatedBuilder` with `SlideTransition` to create a smooth slide-in effect from the bottom:
+
+```dart
+SlideTransition(
+  position: Tween(
+    begin: const Offset(0, 0.3),
+    end: const Offset(0, 0),
+  ).animate(
+    CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeIn,
+    ),
+  ),
+  child: child,
+)
+```
+
+---
+
+## MealsScreen
+
+**Location:** `lib/screens/meals.dart:6`
+
+Displays a list of meals for a selected category or favorites. Handles empty states gracefully.
+
+### Key Properties
+
+```dart
+class MealsScreen extends StatelessWidget {
+  const MealsScreen({
+    super.key,
+    required this.meals,
+    this.title,
+  });
+  
+  final List<Meal> meals;
+  final String? title;
+}
+```
+
+- `meals` - List of meals to display
+- `title` - Optional screen title (null when used in TabsScreen)
+
+### Features
+
+- **Empty State**: Shows helpful message when no meals match criteria
+- **Conditional Scaffold**: Only wraps in Scaffold when title is provided
+- **Navigation**: Pushes to `MealDetailsScreen` on meal selection
+
+### Usage Examples
+
+```dart
+// With title (from CategoriesScreen)
+MealsScreen(
+  meals: filteredLists,
+  title: category.title,
+)
+
+// Without title (from TabsScreen favorites tab)
+MealsScreen(
+  meals: favoriteMeals,
+)
+```
+
+### Empty State Implementation
+
+```dart
+Widget content = Center(
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        "Oops! Nothing selected",
+        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        "Try Selecting a different Category",
+        style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      )
+    ],
+  ),
+);
+```
+
+---
+
+## MealDetailsScreen
+
+**Location:** `lib/screens/meal_details.dart:6`
+
+Shows detailed information about a selected meal including ingredients, steps, and favorite toggle. Uses Riverpod for state management.
+
+### Key Properties
+
+```dart
+class MealDetailsScreen extends ConsumerWidget {
+  const MealDetailsScreen({
+    super.key,
+    required this.meal,
+  });
+
+  final Meal meal;
+}
+```
+
+- `meal` - The meal object to display details for
+
+### Features
+
+- **Hero Animation**: Shared element transition for meal image
+- **Favorite Toggle**: Star icon with animated transition
+- **Snackbar Feedback**: Shows confirmation when toggling favorites
+- **Scrollable Content**: Ingredients and steps in scrollable view
+
+### State Management
+
+```dart
+// Watch favorite meals state (lib/screens/meal_details.dart:16)
+final favoriteMeals = ref.watch(favoriteMealsProvider);
+final isFavorite = favoriteMeals.contains(meal);
+
+// Toggle favorite status (lib/screens/meal_details.dart:24)
+final wasAdded = ref
+    .read(favoriteMealsProvider.notifier)
+    .toggleMealFavoriteStatus(meal);
+```
+
+### Favorite Icon Animation
+
+```dart
+AnimatedSwitcher(
+  duration: const Duration(milliseconds: 400),
+  transitionBuilder: (child, animation) {
+    return SizeTransition(
+      sizeFactor: Tween(begin: 0.0, end: 1.0).animate(animation),
+      child: child,
+    );
+  },
+  child: Icon(
+    isFavorite ? Icons.star : Icons.star_border,
+    key: ValueKey(isFavorite),
+  ),
+)
+```
+
+### Layout Structure
+
+```dart
+SingleChildScrollView(
+  child: Column(
+    children: [
+      Hero(
+        tag: meal.id,
+        child: Image.network(
+          meal.imageUrl,
+          height: 300,
+          width: double.infinity,
+          fit: BoxFit.cover,
+        ),
+      ),
+      // Ingredients section
+      // Steps section
+    ],
+  ),
+)
+```
+
+---
+
+## FiltersScreen
+
+**Location:** `lib/screens/filters.dart:5`
+
+Allows users to filter meals by dietary restrictions. Uses Riverpod to persist filter state.
+
+### Key Properties
+
+```dart
+class FiltersScreen extends ConsumerWidget {
+  const FiltersScreen({super.key});
+}
+```
+
+No required properties - reads and updates filters through Riverpod providers.
+
+### Available Filters
+
+- **Gluten-free** - Only include gluten-free meals
+- **Lactose-free** - Only include lactose-free meals
+- **Vegetarian** - Only include vegetarian meals
+- **Vegan** - Only include vegan meals
+
+### Filter Implementation
+
+```dart
+SwitchListTile(
+  value: activeFilters[Filter.glutenFree]!,
+  onChanged: (isChecked) {
+    ref
+        .read(filtersProvider.notifier)
+        .setFilter(Filter.glutenFree, isChecked);
+  },
+  title: Text(
+    "GLuten-free",
+    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  ),
+  subtitle: Text(
+    "Only include gluten free meals.",
+    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  ),
+  activeColor: Theme.of(context).colorScheme.tertiary,
+  contentPadding: const EdgeInsets.only(left: 34, right: 22),
+)
+```
+
+---
+
+## TabsScreen
+
+**Location:** `lib/screens/tabs.dart:18`
+
+Main navigation hub with bottom navigation bar. Switches between Categories and Favorites screens.
+
+### Key Properties
+
+```dart
+class TabsScreen extends ConsumerStatefulWidget {
+  const TabsScreen({super.key});
+}
+```
+
+### State Management
+
+```dart
+class _TabsScreenState extends ConsumerState<TabsScreen> {
+  int _selectedScreenIndex = 0;
+
+  void _selectPage(index) {
+    setState(() {
+      _selectedScreenIndex = index;
+    });
+  }
+}
+```
+
+### Features
+
+- **Bottom Navigation**: 2 tabs - Categories and Favorites
+- **Main Drawer**: Provides access to Filters and Shopping List
+- **Dynamic Content**: Switches between screens based on selected tab
+- **Dynamic Title**: AppBar title changes based on active tab
+
+### Tab Configuration
+
+```dart
+// Active screen logic (lib/screens/tabs.dart:57)
+Widget activeScreen = CategoriesScreen(
+  availableMeals: availableMeals,
+);
+var activePageTitle = 'Categories';
+
+if (_selectedScreenIndex == 1) {
+  final favoriteMeals = ref.watch(favoriteMealsProvider);
+  activeScreen = MealsScreen(
+    meals: favoriteMeals,
+  );
+  activePageTitle = 'Your Favorites';
+}
+```
+
+### Drawer Navigation
+
+```dart
+void _setScreen(String identifier) async {
+  Navigator.of(context).pop();
+
+  if (identifier == 'filters') {
+    await Navigator.of(context).push<Map<Filter, bool>>(
+      MaterialPageRoute(
+        builder: (ctx) => const FiltersScreen(),
+      ),
+    );
+  } else if (identifier == "shopping-list") {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => const ShoppingList(),
+      ),
+    );
+  }
+}
+```
+
+### Bottom Navigation Bar
+
+```dart
+BottomNavigationBar(
+  onTap: _selectPage,
+  currentIndex: _selectedScreenIndex,
+  items: const [
+    BottomNavigationBarItem(
+      icon: Icon(Icons.set_meal),
+      label: "Categories",
+    ),
+    BottomNavigationBarItem(
+      icon: Icon(Icons.star),
+      label: "Favorites",
+    )
+  ],
+)
+```
+
+---
+
+## ShoppingList
+
+**Location:** `lib/screens/shopping_list.dart:5`
+
+Displays grocery items with ability to add new items.
+
+### Key Properties
+
+```dart
+class ShoppingList extends StatefulWidget {
+  const ShoppingList({super.key});
+}
+```
+
+### Features
+
+- **Add Button**: AppBar action to add new items
+- **Grocery List Widget**: Delegates display to `GroceryList` widget
+- **Navigation**: Pushes to `NewItemScreen` for adding items
+
+### Implementation
+
+```dart
+void _addNewItem() {
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (ctx) => const NewItemScreen(),
+  ));
+}
+
+@override
+Widget build(BuildContext context) {
+  return Scaffold(
+    appBar: AppBar(
+      title: const Text("Shopping list"),
+      actions: [
+        IconButton(
+          onPressed: _addNewItem,
+          icon: const Icon(Icons.add),
+        )
+      ],
+    ),
+    body: const GroceryList(),
+  );
+}
+```
+
+---
+
+## SplashScreen
+
+**Location:** `lib/screens/splash_screen.dart:5`
+
+Initial loading screen shown when app launches. Automatically navigates to TabsScreen after 1 second.
+
+### Key Properties
+
+```dart
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+}
+```
+
+### Features
+
+- **Auto-navigation**: Uses `Timer` to delay for 1 second
+- **Replace Navigation**: Uses `pushReplacement` to prevent back navigation
+
+### Implementation
+
+```dart
+@override
+void initState() {
+  Timer(const Duration(seconds: 1), () {
+    Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (ctx) => const TabsScreen()));
+  });
+  super.initState();
+}
+
+@override
+Widget build(BuildContext context) {
+  return MaterialApp(
+    home: Scaffold(
+      body: Container(
+        color: Colors.blueGrey[200],
+        child: const Center(
+          child: Text("Splash Screen"),
+        ),
+      ),
+    ),
+  );
+}
+```
+
+---
+
+## NewItemScreen
+
+**Location:** `lib/screens/new_item.dart:4`
+
+Wrapper screen for adding new grocery items. Delegates to `NewItem` widget.
+
+### Key Properties
+
+```dart
+class NewItemScreen extends StatelessWidget {
+  const NewItemScreen({super.key});
+}
+```
+
+### Implementation
+
+```dart
+@override
+Widget build(BuildContext context) {
+  return const NewItem();
+}
+```
+
+### Usage
+
+Called from `ShoppingList` screen when user taps the add button:
+
+```dart
+Navigator.of(context).push(MaterialPageRoute(
+  builder: (ctx) => const NewItemScreen(),
+));
+```

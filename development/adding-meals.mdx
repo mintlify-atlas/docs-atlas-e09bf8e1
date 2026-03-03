@@ -1,0 +1,362 @@
+---
+title: Adding Meals
+description: Step-by-step guide to adding new meals to the Flutter Meals App
+---
+
+This guide walks you through adding new meals to your Flutter Meals App by working with the data models and dummy data file.
+
+## Understanding the Meal Model
+
+### Meal Class Structure
+
+The `Meal` class is defined in `lib/models/meal.dart:15` with the following properties:
+
+```dart
+class Meal {
+  const Meal({
+    required this.id,
+    required this.categories,
+    required this.title,
+    required this.imageUrl,
+    required this.ingredients,
+    required this.steps,
+    required this.duration,
+    required this.complexity,
+    required this.affordability,
+    required this.isGlutenFree,
+    required this.isLactoseFree,
+    required this.isVegan,
+    required this.isVegetarian,
+    required this.quantity,
+  });
+}
+```
+
+### Required Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `id` | String | Unique identifier (e.g., 'm1', 'm2') |
+| `categories` | List\<Category\> | Associated categories from `availableCategories` |
+| `title` | String | Name of the meal |
+| `imageUrl` | String | URL to meal image |
+| `ingredients` | List\<String\> | List of ingredients |
+| `steps` | List\<String\> | Cooking instructions |
+| `duration` | int | Cooking time in minutes |
+| `complexity` | Complexity | Enum: simple, challenging, hard |
+| `affordability` | Affordability | Enum: affordable, pricey, luxurious |
+| `isGlutenFree` | bool | Whether gluten-free |
+| `isLactoseFree` | bool | Whether lactose-free |
+| `isVegan` | bool | Whether vegan |
+| `isVegetarian` | bool | Whether vegetarian |
+| `quantity` | int | Number of servings |
+
+### Enums
+
+**Complexity** (`lib/models/meal.dart:3`):
+```dart
+enum Complexity {
+  simple,
+  challenging,
+  hard,
+}
+```
+
+**Affordability** (`lib/models/meal.dart:9`):
+```dart
+enum Affordability {
+  affordable,
+  pricey,
+  luxurious,
+}
+```
+
+## Adding a New Meal
+
+### Step 1: Open the Data File
+
+Open `lib/data/dummy_data.dart` where the `dummyMeals` list is defined starting at line 59.
+
+### Step 2: Create a Meal Instance
+
+Add a new `Meal` to the `dummyMeals` list. Here's a complete example:
+
+```dart
+Meal(
+  id: 'm11',
+  quantity: 4,
+  title: 'Margherita Pizza',
+  categories: [
+    availableCategories[0],  // Italian
+  ],
+  affordability: Affordability.affordable,
+  complexity: Complexity.challenging,
+  imageUrl: 'https://cdn.pixabay.com/photo/2017/12/09/08/18/pizza-3007395_1280.jpg',
+  duration: 90,
+  ingredients: [
+    '500g Pizza Dough',
+    '200g Tomato Sauce',
+    '250g Fresh Mozzarella',
+    'Fresh Basil Leaves',
+    '2 Tablespoons Olive Oil',
+    'Salt',
+  ],
+  steps: [
+    'Preheat oven to 475°F (245°C).',
+    'Roll out the pizza dough on a floured surface.',
+    'Spread tomato sauce evenly over the dough.',
+    'Tear mozzarella and distribute over the sauce.',
+    'Drizzle with olive oil and sprinkle with salt.',
+    'Bake for 12-15 minutes until crust is golden.',
+    'Top with fresh basil leaves before serving.',
+  ],
+  isGlutenFree: false,
+  isVegan: false,
+  isVegetarian: true,
+  isLactoseFree: false,
+),
+```
+
+### Step 3: Assign Categories
+
+Reference categories from `availableCategories` by index:
+
+```dart
+categories: [
+  availableCategories[0],  // Italian (c1)
+  availableCategories[1],  // Quick & Easy (c2)
+],
+```
+
+**Available category indices** (from `lib/data/dummy_data.dart:6`):
+- 0: Italian
+- 1: Quick & Easy
+- 2: Hamburgers
+- 3: German
+- 4: Light & Lovely
+- 5: Exotic
+- 6: Breakfast
+- 7: Asian
+- 8: French
+- 9: Summer
+
+### Step 4: Set Dietary Properties
+
+Mark the appropriate dietary attributes:
+
+```dart
+isGlutenFree: true,    // No wheat, barley, or rye
+isLactoseFree: true,   // No dairy products
+isVegan: true,         // No animal products
+isVegetarian: true,    // No meat or fish
+```
+
+Dietary hierarchy:
+- Vegan → automatically lactose-free and vegetarian
+- Vegetarian → may contain dairy and eggs
+- Lactose-free → no dairy, but may contain meat
+
+## Real Examples from the App
+
+### Simple Meal (Quick Preparation)
+
+From `lib/data/dummy_data.dart:60`:
+
+```dart
+Meal(
+  id: 'm1',
+  quantity: 3,
+  title: 'Spaghetti with Tomato Sauce',
+  categories: [availableCategories[0]],
+  affordability: Affordability.affordable,
+  complexity: Complexity.simple,
+  imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Spaghetti_Bolognese_mit_Parmesan_oder_Grana_Padano.jpg/800px-Spaghetti_Bolognese_mit_Parmesan_oder_Grana_Padano.jpg',
+  duration: 20,
+  ingredients: [
+    '4 Tomatoes',
+    '1 Tablespoon of Olive Oil',
+    '1 Onion',
+    '250g Spaghetti',
+    'Spices',
+    'Cheese (optional)'
+  ],
+  steps: [
+    'Cut the tomatoes and the onion into small pieces.',
+    'Boil some water - add salt to it once it boils.',
+    'Put the spaghetti into the boiling water - they should be done in about 10 to 12 minutes.',
+    'In the meantime, heaten up some olive oil and add the cut onion.',
+    'After 2 minutes, add the tomato pieces, salt, pepper and your other spices.',
+    'The sauce will be done once the spaghetti are.',
+    'Feel free to add some cheese on top of the finished dish.'
+  ],
+  isGlutenFree: false,
+  isVegan: true,
+  isVegetarian: true,
+  isLactoseFree: true,
+)
+```
+
+### Complex Meal (Multiple Categories)
+
+From `lib/data/dummy_data.dart:364`:
+
+```dart
+Meal(
+  quantity: 8,
+  id: 'm10',
+  categories: [
+    availableCategories[1],  // Quick & Easy
+    availableCategories[4],  // Light & Lovely
+    availableCategories[9]   // Summer
+  ],
+  title: 'Asparagus Salad with Cherry Tomatoes',
+  affordability: Affordability.luxurious,
+  complexity: Complexity.simple,
+  imageUrl: 'https://cdn.pixabay.com/photo/2018/04/09/18/26/asparagus-3304997_1280.jpg',
+  duration: 30,
+  ingredients: [
+    'White and Green Asparagus',
+    '30g Pine Nuts',
+    '300g Cherry Tomatoes',
+    'Salad',
+    'Salt, Pepper and Olive Oil'
+  ],
+  steps: [
+    'Wash, peel and cut the asparagus',
+    'Cook in salted water',
+    'Salt and pepper the asparagus',
+    'Roast the pine nuts',
+    'Halve the tomatoes',
+    'Mix with asparagus, salad and dressing',
+    'Serve with Baguette'
+  ],
+  isGlutenFree: true,
+  isVegan: true,
+  isVegetarian: true,
+  isLactoseFree: true,
+)
+```
+
+## Finding Quality Images
+
+### Recommended Image Sources
+
+1. **Pixabay** (https://pixabay.com) - Free, no attribution required
+2. **Unsplash** (https://unsplash.com) - High-quality food photography
+3. **Pexels** (https://pexels.com) - Free stock photos
+4. **Wikimedia Commons** - Public domain images
+
+### Image Guidelines
+
+- Use direct image URLs (ending in .jpg, .png, etc.)
+- Recommended size: 1280px width or larger
+- Aspect ratio: 16:9 or 4:3 works best
+- Ensure images are food-related and appetizing
+
+Example URL format:
+```dart
+imageUrl: 'https://cdn.pixabay.com/photo/2017/12/09/08/18/pizza-3007395_1280.jpg',
+```
+
+## Writing Effective Steps
+
+### Best Practices
+
+1. **Be Specific**: Include temperatures, times, and measurements
+2. **Sequential Order**: List steps in the order they should be performed
+3. **Clear Actions**: Start each step with an action verb
+4. **Concise**: Keep steps short and focused on one action
+
+### Good Example
+
+```dart
+steps: [
+  'Preheat oven to 190°C.',
+  'Mix flour and sugar in a bowl.',
+  'Beat eggs and add to mixture.',
+  'Pour batter into greased pan.',
+  'Bake for 25-30 minutes until golden.',
+],
+```
+
+### Avoid
+
+```dart
+steps: [
+  'Prepare ingredients',           // Too vague
+  'Cook everything',               // Not specific
+  'Do the thing with the stuff',   // Unclear
+],
+```
+
+## Testing Your New Meal
+
+### Step 1: Save Changes
+
+Save `lib/data/dummy_data.dart` after adding your meal.
+
+### Step 2: Hot Reload
+
+In your terminal or IDE:
+- Press `r` for hot reload
+- Or press `R` for hot restart
+
+### Step 3: Verify Display
+
+1. Navigate to the category you assigned
+2. Check that the meal appears in the list
+3. Tap to view meal details
+4. Verify all information displays correctly
+
+### Step 4: Test Filters
+
+If you set dietary properties:
+1. Open the filters screen from the drawer
+2. Enable relevant filters (e.g., Vegetarian)
+3. Verify your meal appears/disappears correctly
+
+## Common Issues
+
+### Meal Not Appearing
+
+**Issue**: Meal doesn't show in category
+
+**Solution**: Check that:
+- The meal has the correct category assigned
+- The category exists in `availableCategories`
+- There are no syntax errors in your meal definition
+
+### Image Not Loading
+
+**Issue**: Image shows placeholder or error
+
+**Solution**: 
+- Verify the URL is accessible in a browser
+- Ensure URL ends with image extension (.jpg, .png)
+- Check for typos in the URL
+
+### Syntax Errors
+
+**Issue**: App won't build or shows errors
+
+**Solution**:
+- Ensure all required properties are included
+- Check for missing commas between properties
+- Verify enum values are correctly capitalized
+- Make sure string lists use proper quote escaping
+
+## Advanced: Dynamic Meal Loading
+
+For production apps, consider loading meals from:
+- Firebase Firestore
+- REST API
+- Local SQLite database
+- JSON files
+
+This allows updating meals without rebuilding the app.
+
+## Next Steps
+
+- Learn how to [customize categories](/development/customization)
+- Explore [theming options](/development/theming)
+- Review the [project structure](/development/project-structure)

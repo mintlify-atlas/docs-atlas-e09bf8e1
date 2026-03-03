@@ -1,0 +1,216 @@
+---
+title: "Architecture Overview"
+description: "High-level architecture and design patterns used in the Flutter Meals App"
+---
+
+## Application Architecture
+
+The Flutter Meals App follows a **layered architecture** with clear separation of concerns, leveraging **Riverpod** for state management and adopting Flutter best practices for maintainability and scalability.
+
+## Architecture Layers
+
+### 1. Presentation Layer
+- **Screens**: Full-page views that compose widgets and consume state
+- **Widgets**: Reusable UI components for consistent design
+- Located in `/lib/screens/` and `/lib/widgets/`
+
+### 2. State Management Layer
+- **Providers**: Riverpod providers that expose application state
+- **Notifiers**: StateNotifier classes that manage mutable state
+- Located in `/lib/providers/`
+
+### 3. Domain Layer
+- **Models**: Data classes representing core entities
+- **Enums**: Type-safe constants for categories and properties
+- Located in `/lib/models/`
+
+### 4. Data Layer
+- **Static Data**: Predefined meals and categories
+- Located in `/lib/data/`
+
+## Key Design Patterns
+
+### Provider Pattern (Riverpod)
+The app uses Riverpod's provider pattern to create a reactive state management system:
+
+```dart
+// From lib/main.dart:6-11
+void main() {
+  runApp(
+    const ProviderScope(
+      child: MyApp(),
+    ),
+  );
+}
+```
+
+The `ProviderScope` at the root enables dependency injection throughout the widget tree.
+
+### StateNotifier Pattern
+Mutable state is managed through StateNotifier classes that encapsulate state logic:
+
+- **FavoriteMealsNotifier**: Manages favorite meals list
+- **FiltersNotifier**: Manages dietary filter preferences
+
+This pattern ensures:
+- Immutable state updates
+- Predictable state changes
+- Easy testing and debugging
+
+### Computed State Pattern
+Derived state is calculated using Provider dependencies:
+
+```dart
+// Computed provider that depends on meals and filters
+final filteredMealsProvider = Provider((ref) {
+  final meals = ref.watch(mealsProvider);
+  final activeFilters = ref.watch(filtersProvider);
+  // Returns filtered list based on active filters
+});
+```
+
+## Application Flow
+
+```
+ProviderScope (Root)
+    |
+    v
+  MyApp
+    |
+    v
+SplashScreen
+    |
+    v
+TabsScreen (Main Hub)
+    |
+    +-- CategoriesScreen (Tab 1) --> MealsScreen --> MealDetailsScreen
+    |
+    +-- FavoritesScreen (Tab 2) --> MealsScreen --> MealDetailsScreen
+    |
+    +-- FiltersScreen (Drawer)
+    |
+    +-- ShoppingListScreen (Drawer)
+```
+
+## State Dependencies
+
+The app maintains a clear dependency graph:
+
+1. **mealsProvider** (source of truth)
+   - Provides static meal data from dummy_data.dart
+
+2. **filtersProvider** (user preferences)
+   - Manages filter state through FiltersNotifier
+
+3. **filteredMealsProvider** (computed)
+   - Depends on: mealsProvider + filtersProvider
+   - Returns meals matching active filters
+
+4. **favoriteMealsProvider** (user data)
+   - Manages favorites through FavoriteMealsNotifier
+   - Independent state for user's favorite meals
+
+## Key Architectural Decisions
+
+### Why Riverpod?
+- **Compile-time safety**: Catches errors at compile time
+- **No BuildContext required**: Providers accessible anywhere
+- **Better testability**: Easy to mock and test
+- **Provider dependencies**: Automatic reactivity
+
+### Immutable Data Models
+All models use `const` constructors and `final` fields:
+
+```dart
+class Meal {
+  const Meal({
+    required this.id,
+    required this.categories,
+    required this.title,
+    // ... all fields are final
+  });
+
+  final String id;
+  final List<Category> categories;
+  // ...
+}
+```
+
+Benefits:
+- Predictable state
+- Performance optimizations
+- Easier debugging
+
+### ConsumerWidget vs ConsumerStatefulWidget
+- **ConsumerWidget**: For stateless widgets that need providers
+- **ConsumerStatefulWidget**: For stateful widgets with local state + providers
+
+```dart
+// Example from lib/screens/filters.dart:5
+class FiltersScreen extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeFilters = ref.watch(filtersProvider);
+    // Access provider state with ref.watch()
+  }
+}
+```
+
+## File Organization
+
+```
+lib/
+├── main.dart              # App entry point with ProviderScope
+├── models/                # Data models and enums
+│   ├── category.dart
+│   └── meal.dart
+├── providers/             # State management
+│   ├── meals_provider.dart
+│   ├── filters_provider.dart
+│   └── favorite_meals_provider.dart
+├── screens/               # Full-page views
+│   ├── tabs.dart          # Main navigation hub
+│   ├── categories.dart
+│   ├── meals.dart
+│   ├── meal_details.dart
+│   ├── filters.dart
+│   └── shopping_list.dart
+├── widgets/               # Reusable components
+│   ├── category_grid_item.dart
+│   ├── meal_item.dart
+│   └── main_drawer.dart
+└── data/                  # Static data
+    └── dummy_data.dart
+```
+
+## Navigation Pattern
+
+The app uses a hybrid navigation approach:
+- **Bottom tabs**: Primary navigation between Categories and Favorites
+- **Navigation stack**: For drilling into meal details
+- **Drawer**: For settings and auxiliary screens
+
+Implemented in `lib/screens/tabs.dart:18-92`
+
+## Theme Configuration
+
+Centralized theme using Material 3:
+
+```dart
+// From lib/main.dart:14-21
+final theme = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    brightness: Brightness.dark,
+    seedColor: const Color.fromARGB(255, 131, 57, 0),
+  ),
+  textTheme: GoogleFonts.latoTextTheme(),
+);
+```
+
+## Next Steps
+
+Explore the detailed documentation:
+- [State Management](/architecture/state-management) - Deep dive into Riverpod implementation
+- [Data Models](/architecture/data-models) - Learn about models and enums
+- [Providers](/architecture/providers) - Understand provider implementations
